@@ -1,0 +1,237 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>Philterd.PhilterPaste</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('Assets\AppIcon.ico')">Assets\AppIcon.ico</ApplicationIcon>
+    <Platforms>x86;x64;ARM64</Platforms>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant())</RuntimeIdentifier>
+    <PublishProfile Condition="Exists('Properties\PublishProfiles\win-$(Platform).pubxml')">win-$(Platform).pubxml</PublishProfile>
+    <UseWinUI>true</UseWinUI>
+    <WinUISDKReferences>false</WinUISDKReferences>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- Carry the Windows App SDK runtime in the app, so the exe also runs without being installed as a package. -->
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- Program.cs is the entry point: it keeps Philter Paste to one running copy. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Shown in the exe's Properties > Details. build.ps1 sets Version from Package.appxmanifest. -->
+    <Product>Philter Paste</Product>
+    <Company>Philterd, LLC</Company>
+    <Copyright>© 2026 Philterd, LLC</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- App icon and the MSIX visual assets (tiles, taskbar sizes, splash). Also copied next to the exe:
+         run unpackaged, the window, tray icon and notifications load them from there. -->
+    <Content Include="Assets\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\AppIcon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Settings > About > Third-party notices opens this. Regenerate it with
+         scripts\generate-third-party-licenses.ps1 when packages change. -->
+    <Content Include="..\THIRD-PARTY-LICENSES.txt" Link="THIRD-PARTY-LICENSES.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\NOTICE" Link="NOTICE.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The Philterd Commercial License Agreement, shown at first launch. Downloaded from philterd.ai into obj\
+       (not kept in git) and copied to EULA.txt in the output. The pinned SHA-256 ties the text to
+       AppInfo.LicenseVersion: when Philterd updates the agreement, the hash check fails until both are updated
+       together, so no one is asked to agree to new text under an old version. A Release build fails without the
+       agreement; a Debug build warns and goes on, and the app then links to the web page instead. -->
+  <PropertyGroup>
+    <EulaUrl>https://philterd.ai/philterd-eula.txt</EulaUrl>
+    <EulaDir Condition="'$(EulaDir)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'eula'))</EulaDir>
+    <EulaFile>$([System.IO.Path]::Combine('$(EulaDir)', 'EULA.txt'))</EulaFile>
+    <!-- Version 2.0. Update with AppInfo.LicenseVersion. -->
+    <EulaSha256>0E1FD36AB954B41098DE2BDC90482301781485B43F61B3507E8EC1CC062134A0</EulaSha256>
+  </PropertyGroup>
+
+  <Target Name="DownloadEula" BeforeTargets="AssignTargetPaths">
+    <PropertyGroup>
+      <_EulaIsRelease Condition="'$(Configuration)' == 'Release'">true</_EulaIsRelease>
+      <_EulaHash />
+    </PropertyGroup>
+
+    <!-- Reuse the cached copy only if it is the pinned one; otherwise fetch it again. -->
+    <GetFileHash Condition="Exists('$(EulaFile)')" Files="$(EulaFile)" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="_EulaHash" />
+    </GetFileHash>
+    <Delete Condition="Exists('$(EulaFile)') And '$(_EulaHash)' != '$(EulaSha256)'" Files="$(EulaFile)" />
+    <MakeDir Condition="!Exists('$(EulaFile)')" Directories="$(EulaDir)" />
+    <DownloadFile Condition="!Exists('$(EulaFile)') And '$(_EulaIsRelease)' == 'true'" SourceUrl="$(EulaUrl)" DestinationFolder="$(EulaDir)" DestinationFileName="EULA.txt" Retries="3" />
+    <DownloadFile Condition="!Exists('$(EulaFile)') And '$(_EulaIsRelease)' != 'true'" SourceUrl="$(EulaUrl)" DestinationFolder="$(EulaDir)" DestinationFileName="EULA.txt" Retries="3" ContinueOnError="WarnAndContinue" />
+
+    <GetFileHash Condition="Exists('$(EulaFile)')" Files="$(EulaFile)" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="_EulaHash" />
+    </GetFileHash>
+    <PropertyGroup>
+      <_EulaMismatchText>The agreement at $(EulaUrl) has changed (expected SHA-256 $(EulaSha256), got $(_EulaHash)). Read the new text, then set EulaSha256 in PhilterPaste.csproj and AppInfo.LicenseVersion to match it.</_EulaMismatchText>
+    </PropertyGroup>
+    <Error Condition="Exists('$(EulaFile)') And '$(_EulaHash)' != '$(EulaSha256)' And '$(_EulaIsRelease)' == 'true'" Text="$(_EulaMismatchText)" />
+    <Warning Condition="Exists('$(EulaFile)') And '$(_EulaHash)' != '$(EulaSha256)' And '$(_EulaIsRelease)' != 'true'" Text="$(_EulaMismatchText) This build leaves it out." />
+    <Error Condition="!Exists('$(EulaFile)') And '$(_EulaIsRelease)' == 'true'" Text="The license agreement could not be downloaded from $(EulaUrl), and a Release build must include it." />
+
+    <ItemGroup Condition="Exists('$(EulaFile)') And '$(_EulaHash)' == '$(EulaSha256)'">
+      <Content Include="$(EulaFile)" Link="EULA.txt" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <Manifest Include="$(ApplicationManifest)" />
+  </ItemGroup>
+
+  <!--
+    Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging
+    Tools extension to be activated for this project even if the Windows App SDK Nuget
+    package has not yet been restored.
+  -->
+  <ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+    <ProjectCapability Include="Msix" />
+  </ItemGroup>
+
+  <!--
+    Microsoft.Windows.SDK.BuildTools.WinApp adds first-class support for
+    `dotnet run` on packaged WinUI apps: it hooks the .NET CLI Run target to
+    register a debug identity via the winapp CLI and launch the app with
+    package identity (AUMID).
+    Set <EnableWinAppRunSupport>false</EnableWinAppRunSupport> in a
+    <PropertyGroup> above to opt out.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinApp" Version="0.8.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PhilterPaste.Core\PhilterPaste.Core.csproj" />
+  </ItemGroup>
+
+  <!--
+    Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution
+    Explorer "Package and Publish" context menu entry to be enabled for this project even if
+    the Windows App SDK Nuget package has not yet been restored.
+  -->
+  <PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+    <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
+  </PropertyGroup>
+
+  <!-- Publish Properties -->
+  <PropertyGroup>
+    <PublishReadyToRun Condition="'$(Configuration)' == 'Debug'">False</PublishReadyToRun>
+    <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
+    <!-- Phileas binds policies and filters by reflection, which trimming would break. -->
+    <PublishTrimmed>False</PublishTrimmed>
+  </PropertyGroup>
+
+  <!-- On-device PhEye name-detection model (GLiNER xsmall, ~90 MB), the same one Philter Desktop bundles.
+       Kept out of git and copied to Models\ph-eye-pii-en-xsmall\ in the output. Release builds download it
+       when missing (or pass -p:DownloadPhEyeModel=true); Debug builds skip the download, and the app then
+       warns that names are not being redacted. -->
+  <PropertyGroup>
+    <PhEyeModelName>ph-eye-pii-en-xsmall</PhEyeModelName>
+    <PhEyeModelDir>$(MSBuildProjectDirectory)\Models\$(PhEyeModelName)</PhEyeModelDir>
+    <PhEyeModelBaseUrl>https://huggingface.co/philterd/$(PhEyeModelName)/resolve/main/onnx</PhEyeModelBaseUrl>
+    <!-- Pinned SHA-256 of each model file: a mismatch fails the build. Update these when the model changes on purpose. -->
+    <PhEyeConfigSha256>6E973F9E2297A7429226AB1856395D92182ED504A133C9190A2F2DC00875064A</PhEyeConfigSha256>
+    <PhEyeSpmSha256>C679FBF93643D19AAB7EE10C0B99E460BDBC02FEDF34B92B05AF343B4AF586FD</PhEyeSpmSha256>
+    <PhEyeOnnxSha256>309F3CCDB8E5F5922E6377C8D26FE3BFCA406B2EF55D0317124F3772208B749F</PhEyeOnnxSha256>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="Models\**\*" />
+    <Compile Remove="Models\**\*" />
+    <Content Remove="Models\**\*" />
+  </ItemGroup>
+
+  <Target Name="DownloadPhEyeModel" BeforeTargets="AssignTargetPaths" Condition="'$(SkipPhEyeModelDownload)' != 'true'">
+    <PropertyGroup>
+      <_PhEyeShouldDownload Condition="!Exists('$(PhEyeModelDir)\model.onnx') And ('$(Configuration)' == 'Release' Or '$(DownloadPhEyeModel)' == 'true')">true</_PhEyeShouldDownload>
+    </PropertyGroup>
+    <MakeDir Condition="'$(_PhEyeShouldDownload)' == 'true'" Directories="$(PhEyeModelDir)" />
+    <Message Condition="'$(_PhEyeShouldDownload)' == 'true'" Importance="high" Text="Downloading PhEye model '$(PhEyeModelName)' (~90 MB) to $(PhEyeModelDir)..." />
+    <DownloadFile Condition="'$(_PhEyeShouldDownload)' == 'true'" SourceUrl="$(PhEyeModelBaseUrl)/gliner_config.json" DestinationFolder="$(PhEyeModelDir)" DestinationFileName="gliner_config.json" SkipUnchangedFiles="true" Retries="3" />
+    <DownloadFile Condition="'$(_PhEyeShouldDownload)' == 'true'" SourceUrl="$(PhEyeModelBaseUrl)/spm.model" DestinationFolder="$(PhEyeModelDir)" DestinationFileName="spm.model" SkipUnchangedFiles="true" Retries="3" />
+    <DownloadFile Condition="'$(_PhEyeShouldDownload)' == 'true'" SourceUrl="$(PhEyeModelBaseUrl)/model.onnx" DestinationFolder="$(PhEyeModelDir)" DestinationFileName="model.onnx" SkipUnchangedFiles="true" Retries="3" />
+
+    <GetFileHash Condition="Exists('$(PhEyeModelDir)\model.onnx')" Files="$(PhEyeModelDir)\gliner_config.json" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="_PhEyeConfigHash" />
+    </GetFileHash>
+    <GetFileHash Condition="Exists('$(PhEyeModelDir)\model.onnx')" Files="$(PhEyeModelDir)\spm.model" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="_PhEyeSpmHash" />
+    </GetFileHash>
+    <GetFileHash Condition="Exists('$(PhEyeModelDir)\model.onnx')" Files="$(PhEyeModelDir)\model.onnx" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="_PhEyeOnnxHash" />
+    </GetFileHash>
+    <Error Condition="Exists('$(PhEyeModelDir)\model.onnx') And '$(_PhEyeConfigHash)' != '$(PhEyeConfigSha256)'" Text="PhEye gliner_config.json SHA-256 mismatch (expected $(PhEyeConfigSha256), got $(_PhEyeConfigHash))." />
+    <Error Condition="Exists('$(PhEyeModelDir)\model.onnx') And '$(_PhEyeSpmHash)' != '$(PhEyeSpmSha256)'" Text="PhEye spm.model SHA-256 mismatch (expected $(PhEyeSpmSha256), got $(_PhEyeSpmHash))." />
+    <Error Condition="Exists('$(PhEyeModelDir)\model.onnx') And '$(_PhEyeOnnxHash)' != '$(PhEyeOnnxSha256)'" Text="PhEye model.onnx SHA-256 mismatch (expected $(PhEyeOnnxSha256), got $(_PhEyeOnnxHash))." />
+
+    <ItemGroup Condition="Exists('$(PhEyeModelDir)\model.onnx')">
+      <Content Include="$(PhEyeModelDir)\**\*" LinkBase="Models\$(PhEyeModelName)">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+    </ItemGroup>
+  </Target>
+
+  <!-- A Release build must bundle the model, or names would ship unredacted. Opt out with -p:SkipPhEyeModelDownload=true. -->
+  <Target Name="EnsurePhEyeModelPresent" AfterTargets="DownloadPhEyeModel" BeforeTargets="AssignTargetPaths" Condition="'$(Configuration)' == 'Release' And '$(SkipPhEyeModelDownload)' != 'true'">
+    <Error Condition="!Exists('$(PhEyeModelDir)\model.onnx')" Text="PhEye name-detection model is missing from '$(PhEyeModelDir)'. Re-run the build to download it, or pass -p:SkipPhEyeModelDownload=true for a dev build without it." />
+  </Target>
+
+  <!-- Phileas runs the name model on Microsoft.ML.OnnxRuntime. The Windows App SDK also ships an
+       onnxruntime.dll (for Windows ML, which this app doesn't use), and two files can't share a path in
+       the package. Keep the one Phileas was built against. -->
+  <Target Name="DropWindowsMLOnnxRuntime" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(NativeCopyLocalItems.NuGetPackageId)' == 'Microsoft.Windows.AI.MachineLearning' And '%(Filename)%(Extension)' == 'onnxruntime.dll'" />
+      <RuntimeCopyLocalItems Remove="@(RuntimeCopyLocalItems)" Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'Microsoft.Windows.AI.MachineLearning' And '%(Filename)%(Extension)' == 'onnxruntime.dll'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Azure Artifact Signing (formerly Trusted Signing) for the MSIX package. Off by default, so everyday
+       builds need no Azure login; a release build turns it on:
+
+         dotnet publish -c Release -p:Platform=x64 -p:Sign=true
+
+       build.ps1 at the repo root fills in the three values below from signing.local.json (git ignores it), so
+       leave them empty here; a direct dotnet build can pass them with -p:. Signing signs in with DefaultAzureCredential: Azure CLI (az login), Visual Studio, a
+       managed identity, or AZURE_CLIENT_ID / AZURE_TENANT_ID / AZURE_CLIENT_SECRET in CI. That identity needs
+       the "Artifact Signing Certificate Profile Signer" role on the certificate profile.
+
+       A signed package's Publisher must equal the certificate's subject exactly, and Package.appxmanifest
+       holds the Store's publisher, so -p:Sign=true alone fails. build.ps1 is the way to sign: it swaps
+       in the certificate's subject for the download MSIX and leaves the Store MSIX to the Store. -->
+  <PropertyGroup>
+    <!-- The account's region endpoint, e.g. https://eus.codesigning.azure.net -->
+    <ArtifactSigningEndpoint Condition="'$(ArtifactSigningEndpoint)' == ''"></ArtifactSigningEndpoint>
+    <ArtifactSigningAccount Condition="'$(ArtifactSigningAccount)' == ''"></ArtifactSigningAccount>
+    <ArtifactSigningCertificateProfile Condition="'$(ArtifactSigningCertificateProfile)' == ''"></ArtifactSigningCertificateProfile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Only its signing client (the dlib signtool loads) is used, at build time; nothing ships in the app. -->
+    <PackageReference Include="Microsoft.ArtifactSigning.Client" Version="1.0.151" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <!-- The Windows App SDK's MSIX tooling signs with Artifact Signing when these are set. -->
+  <PropertyGroup Condition="'$(Sign)' == 'true'">
+    <GenerateAppxPackageOnBuild>true</GenerateAppxPackageOnBuild>
+    <AppxPackageSigningEnabled>true</AppxPackageSigningEnabled>
+    <AzureCodeSigningEnabled>true</AzureCodeSigningEnabled>
+    <SkipPublisherNameValidation>true</SkipPublisherNameValidation>
+    <AzureCodeSigningEndpoint>$(ArtifactSigningEndpoint)</AzureCodeSigningEndpoint>
+    <AzureCodeSigningAccountName>$(ArtifactSigningAccount)</AzureCodeSigningAccountName>
+    <AzureCodeSigningCertificateProfileName>$(ArtifactSigningCertificateProfile)</AzureCodeSigningCertificateProfileName>
+    <!-- The dlib must match signtool's architecture; the build host's signtool is x64. -->
+    <AzureCodeSigningDlibFilePath>$(PkgMicrosoft_ArtifactSigning_Client)\bin\x64\Azure.CodeSigning.Dlib.dll</AzureCodeSigningDlibFilePath>
+    <AppxPackageSigningTimestampServerUrl>http://timestamp.acs.microsoft.com</AppxPackageSigningTimestampServerUrl>
+    <AppxPackageSigningTimestampDigestAlgorithm>SHA256</AppxPackageSigningTimestampDigestAlgorithm>
+  </PropertyGroup>
+
+  <Target Name="ValidateArtifactSigningSettings" BeforeTargets="PrepareForBuild" Condition="'$(Sign)' == 'true'">
+    <Error Condition="'$(ArtifactSigningEndpoint)' == '' Or '$(ArtifactSigningAccount)' == '' Or '$(ArtifactSigningCertificateProfile)' == ''" Text="Signing needs ArtifactSigningEndpoint, ArtifactSigningAccount and ArtifactSigningCertificateProfile. Run build.ps1 with a signing.local.json, or pass them with -p:." />
+    <Error Condition="!Exists('$(AzureCodeSigningDlibFilePath)')" Text="The Artifact Signing client was not found at '$(AzureCodeSigningDlibFilePath)'. Restore packages (dotnet restore) and try again." />
+  </Target>
+</Project>

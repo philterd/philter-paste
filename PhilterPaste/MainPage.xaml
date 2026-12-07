@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="PhilterPaste.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:PhilterPaste.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:PhilterPaste"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    NavigationCacheMode="Required"
+    mc:Ignorable="d">
+
+    <Grid Padding="20,4,20,18" RowSpacing="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--  Direction, preset, what's on, and the session  -->
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <SelectorBar
+                x:Name="ModeBar"
+                Margin="-12,0,8,0"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="Direction"
+                SelectionChanged="ModeBar_SelectionChanged">
+                <SelectorBarItem
+                    x:Name="RedactModeItem"
+                    IsSelected="True"
+                    Text="Redact"
+                    ToolTipService.ToolTip="Replace private details with placeholders before sending text to an AI" />
+                <SelectorBarItem
+                    x:Name="RestoreModeItem"
+                    Text="Restore"
+                    ToolTipService.ToolTip="Put the original details back in place of placeholders in an AI's reply" />
+            </SelectorBar>
+
+            <TextBlock
+                x:Name="RedactForLabel"
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource BodyTextBlockStyle}"
+                Text="Redact for" />
+            <ComboBox
+                x:Name="PresetBox"
+                Grid.Column="2"
+                MinWidth="170"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="Redact for"
+                SelectionChanged="PresetBox_SelectionChanged" />
+            <HyperlinkButton
+                x:Name="KindsLink"
+                Grid.Column="3"
+                VerticalAlignment="Center"
+                Click="KindsLink_Click"
+                ToolTipService.ToolTip="Choose what to redact" />
+
+            <Border
+                Grid.Column="5"
+                Height="34"
+                Padding="12,0,4,0"
+                VerticalAlignment="Center"
+                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                CornerRadius="17">
+                <StackPanel
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <TextBlock
+                        x:Name="SessionText"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        FontSize="13" />
+                    <Button
+                        x:Name="ClearSessionButton"
+                        Height="26"
+                        Padding="10,0"
+                        VerticalAlignment="Center"
+                        Click="ClearSessionButton_Click"
+                        Content="Clear session"
+                        CornerRadius="13"
+                        FontSize="12"
+                        ToolTipService.ToolTip="Forget every placeholder. Numbering starts again at 1." />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Spacing="8">
+            <!--  Microsoft Store installs in the free trial  -->
+            <InfoBar
+                x:Name="TrialBar"
+                Title="Free trial"
+                Closed="TrialBar_Closed"
+                IsClosable="True"
+                IsOpen="False"
+                Severity="Informational">
+                <InfoBar.ActionButton>
+                    <Button
+                        x:Name="TrialBuyButton"
+                        Click="TrialBuyButton_Click"
+                        Content="Buy Philter Paste" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <InfoBar
+                x:Name="NameModelWarning"
+                Title="Names are not being redacted"
+                IsClosable="False"
+                IsOpen="False"
+                Message="The on-device name model is missing. Reinstall Philter Paste to restore name detection, and check names yourself until then."
+                Severity="Warning" />
+        </StackPanel>
+
+        <!--  The two panes  -->
+        <Grid Grid.Row="2" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid
+                        Padding="16,12"
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        BorderThickness="0,0,0,1">
+                        <TextBlock
+                            x:Name="InputTitle"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="Your text" />
+                        <TextBlock
+                            x:Name="InputSubtitle"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="Stays on this computer" />
+                    </Grid>
+                    <TextBox
+                        x:Name="InputBox"
+                        Grid.Row="1"
+                        Padding="16"
+                        AcceptsReturn="True"
+                        AutomationProperties.Name="{x:Bind InputTitle.Text, Mode=OneWay}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        IsSpellCheckEnabled="False"
+                        PlaceholderText="Paste or type the text you want to send to an AI assistant."
+                        ScrollViewer.VerticalScrollBarVisibility="Auto"
+                        TextChanged="InputBox_TextChanged"
+                        TextWrapping="Wrap">
+                        <TextBox.Resources>
+                            <!--  Keep the box flat inside the card when focused or hovered.  -->
+                            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
+                            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
+                            <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                        </TextBox.Resources>
+                    </TextBox>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid
+                        Padding="16,12"
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        BorderThickness="0,0,0,1">
+                        <TextBlock
+                            x:Name="OutputTitle"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="Redacted, ready to paste" />
+                        <StackPanel
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                            <ProgressRing
+                                x:Name="BusyRing"
+                                Width="14"
+                                Height="14"
+                                IsActive="False" />
+                            <TextBlock
+                                x:Name="RedactionCountText"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}" />
+                        </StackPanel>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" Padding="16">
+                        <RichTextBlock
+                            x:Name="OutputBlock"
+                            AutomationProperties.Name="{x:Bind OutputTitle.Text, Mode=OneWay}"
+                            IsTextSelectionEnabled="True"
+                            LineHeight="22"
+                            TextWrapping="Wrap" />
+                    </ScrollViewer>
+                    <Grid
+                        Grid.Row="2"
+                        Padding="16,12"
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        BorderThickness="0,1,0,0">
+                        <controls:WrapPanel x:Name="ChipsPanel" Spacing="6" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!--  Reminder and actions  -->
+        <Grid Grid.Row="3" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+                <TextBlock
+                    x:Name="ReminderText"
+                    Style="{StaticResource BodyTextBlockStyle}"
+                    Text="Check the redacted text before you copy it." />
+                <TextBlock
+                    x:Name="ReminderDetailText"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="Redaction is automatic and can miss things." />
+            </StackPanel>
+            <Button
+                x:Name="PasteButton"
+                Grid.Column="1"
+                Height="36"
+                Padding="16,0"
+                Click="PasteButton_Click"
+                Content="Paste from clipboard" />
+            <Button
+                x:Name="CopyButton"
+                Grid.Column="2"
+                Height="36"
+                Padding="18,0"
+                Click="CopyButton_Click"
+                Content="Copy redacted"
+                IsEnabled="False"
+                Style="{StaticResource AccentButtonStyle}" />
+        </Grid>
+    </Grid>
+</Page>

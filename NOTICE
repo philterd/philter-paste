@@ -1,0 +1,175 @@
+Philter Paste
+Copyright 2026 Philterd, LLC
+
+Philter Paste includes third-party software distributed via NuGet, and a bundled
+detection model, under the licenses and copyrights listed below. The full text of
+each license is in THIRD-PARTY-LICENSES.txt. Each component remains the property of
+its respective copyright holders and is governed by its own license.
+
+Native runtime assets (PDFium, SkiaSharp, ONNX Runtime) bundled for redistribution
+are covered by the entries for their respective NuGet packages.
+
+================================================================================
+Third-party NuGet dependencies
+================================================================================
+
+Antlr4.Runtime.Standard 4.13.1
+  License:   BSD-3-Clause
+  Copyright: Copyright (c) 2012-2020 The ANTLR Project. All rights reserved.
+  Project:   https://github.com/antlr/antlr4
+
+bblanchon.PDFium.Linux 147.0.7690
+  License:   Apache-2.0
+  Copyright: Copyright (c) Benoit Blanchon 2017-2025
+  Project:   https://github.com/bblanchon/pdfium-binaries
+
+bblanchon.PDFium.macOS 147.0.7690
+  License:   Apache-2.0
+  Copyright: Copyright (c) Benoit Blanchon 2017-2025
+  Project:   https://github.com/bblanchon/pdfium-binaries
+
+bblanchon.PDFium.Win32 147.0.7690
+  License:   Apache-2.0
+  Copyright: Copyright (c) Benoit Blanchon 2017-2025
+  Project:   https://github.com/bblanchon/pdfium-binaries
+
+DocumentFormat.OpenXml 3.5.1
+  License:   MIT
+  Copyright: (c) Microsoft Corporation. All rights reserved.
+  Project:   https://github.com/dotnet/Open-XML-SDK
+
+DocumentFormat.OpenXml.Framework 3.5.1
+  License:   MIT
+  Copyright: (c) Microsoft Corporation. All rights reserved.
+  Project:   https://github.com/dotnet/Open-XML-SDK
+
+Google.Protobuf 3.30.2
+  License:   BSD-3-Clause
+  Copyright: Copyright 2015, Google Inc.
+  Project:   https://github.com/protocolbuffers/protobuf
+
+Humanizer.Core 2.14.1
+  License:   MIT
+  Copyright: Copyright (c) .NET Foundation and Contributors
+  Project:   https://github.com/Humanizr/Humanizer
+
+Json.More.Net 2.0.1.2
+  License:   MIT
+  Copyright: Greg Dennis
+  Project:   https://github.com/gregsdennis/json-everything
+
+JsonPointer.Net 5.0.0
+  License:   MIT
+  Copyright: Greg Dennis
+  Project:   https://github.com/gregsdennis/json-everything
+
+JsonSchema.Net 7.0.4
+  License:   MIT
+  Copyright: Greg Dennis
+  Project:   https://github.com/gregsdennis/json-everything
+
+libphonenumber-csharp 9.0.34
+  License:   Apache-2.0
+  Authors:   Patrick Mezard, Thomas Clegg, Jarrod Alexander, Google, libphonenumber contributors
+             (the package states no copyright line)
+  Project:   https://github.com/twcclegg/libphonenumber-csharp
+
+Microsoft.ML.OnnxRuntime 1.26.0
+  License:   MIT
+  Copyright: Copyright (c) Microsoft Corporation
+  Project:   https://github.com/Microsoft/onnxruntime
+
+Microsoft.ML.OnnxRuntime.Managed 1.26.0
+  License:   MIT
+  Copyright: Copyright (c) Microsoft Corporation
+  Project:   https://github.com/Microsoft/onnxruntime
+
+Microsoft.ML.Tokenizers 2.0.0
+  License:   MIT
+  Copyright: (c) Microsoft Corporation. All rights reserved.
+  Project:   https://dot.net/ml
+
+Microsoft.Web.WebView2 1.0.3719.77
+  License:   BSD-3-Clause-style (LICENSE.txt in the package)
+  Copyright: Copyright (C) Microsoft Corporation. All rights reserved.
+  Project:   https://aka.ms/webview
+
+Microsoft.Windows.AI.MachineLearning 2.5.96
+  License:   Microsoft Software License Terms (license.txt in the package)
+  Copyright: (c) Microsoft Corporation. All rights reserved.
+  Project:   https://github.com/microsoft/windowsappsdk
+
+Microsoft.WindowsAppSDK 2.7.0 (with .AI 2.7.0, .Base 2.7.0, .DWrite 2.7.0,
+  .Foundation 2.7.0, .InteractiveExperiences 2.7.0, .ML 2.7.0, .Runtime 2.7.0,
+  .Search 2.7.0, .Widgets 2.7.0, .WinUI 2.7.0)
+  License:   Microsoft Software License Terms, Microsoft Windows App SDK (license.txt in each package)
+  Copyright: (c) Microsoft Corporation. All rights reserved.
+  Project:   https://github.com/microsoft/windowsappsdk
+
+PdfPig 0.1.14
+  License:   Apache-2.0
+  Copyright: UglyToad
+  Project:   https://github.com/UglyToad/PdfPig
+
+PDFtoImage 5.2.1
+  License:   MIT
+  Copyright: David Sungaila
+  Project:   https://github.com/sungaila/PDFtoImage
+
+Philterd.Phileas 1.8.0
+  License:   Apache-2.0
+  Copyright: Copyright 2026 Philterd, LLC
+  Project:   https://github.com/philterd/phileas-dotnet
+
+Philterd.PhiSql 1.5.0
+  License:   Apache-2.0
+  Copyright: Copyright Philterd, LLC
+  Project:   https://github.com/philterd/phisql
+
+SkiaSharp 3.119.4
+  License:   MIT
+  Copyright: (c) Microsoft Corporation. All rights reserved.
+  Project:   https://github.com/mono/SkiaSharp
+
+SkiaSharp.NativeAssets.Linux.NoDependencies 3.119.2
+  License:   MIT
+  Copyright: (c) Microsoft Corporation. All rights reserved.
+  Project:   https://github.com/mono/SkiaSharp
+
+SkiaSharp.NativeAssets.macOS 3.119.2
+  License:   MIT
+  Copyright: (c) Microsoft Corporation. All rights reserved.
+  Project:   https://github.com/mono/SkiaSharp
+
+SkiaSharp.NativeAssets.Win32 3.119.4
+  License:   MIT
+  Copyright: (c) Microsoft Corporation. All rights reserved.
+  Project:   https://github.com/mono/SkiaSharp
+
+System.IO.Packaging 10.0.2
+  License:   MIT
+  Copyright: (c) Microsoft Corporation. All rights reserved.
+  Project:   https://dot.net/
+
+System.Numerics.Tensors 9.0.0
+  License:   MIT
+  Copyright: (c) Microsoft Corporation. All rights reserved.
+  Project:   https://dot.net/
+
+YamlDotNet 15.1.2
+  License:   MIT
+  Copyright: Copyright (c) Antoine Aubry and contributors
+  Project:   https://github.com/aaubry/YamlDotNet
+
+================================================================================
+Bundled model
+================================================================================
+
+PhEye person-name detection model (ph-eye-pii-en-xsmall)
+  License:   CC-BY-4.0
+  Copyright: Philterd, LLC
+  Project:   https://huggingface.co/philterd/ph-eye-pii-en-xsmall
+  Attribution: Trained on the NVIDIA Nemotron-PII dataset
+               (https://huggingface.co/datasets/nvidia/Nemotron-PII), licensed CC-BY-4.0
+               by NVIDIA Corporation. Fine-tuned from microsoft/deberta-v3-xsmall (MIT) with
+               the GLiNER architecture (https://github.com/urchade/GLiNER, Apache-2.0).

@@ -1,0 +1,83 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap5 uap10 com desktop rescap">
+
+  <!-- The Store identity Partner Center reserved for Philter Paste (Store ID 9N9NSVD5SGGL). The Store
+       signs Store packages itself. For the download MSIX, build.ps1 replaces Publisher with the subject
+       of Philterd's Artifact Signing certificate, which a signed package's Publisher must equal. -->
+  <Identity
+    Name="Philterd.PhilterPaste"
+    Publisher="CN=C5412FE6-9C1B-4BBC-9CBE-D8B75AD7895A"
+    Version="1.0.0.0" />
+
+  <mp:PhoneIdentity PhoneProductId="1810c879-6be7-4641-8e05-478977659337" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
+
+  <Properties>
+    <DisplayName>Philter Paste</DisplayName>
+    <PublisherDisplayName>Philterd</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <uap10:PackageIntegrity>
+      <uap10:Content Enforcement="on"/>
+    </uap10:PackageIntegrity>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26226.0" />
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26226.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="x-generate"/>
+  </Resources>
+
+  <Applications>
+    <Application Id="App"
+      Executable="$targetnametoken$.exe"
+      EntryPoint="$targetentrypoint$">
+      <uap:VisualElements
+        DisplayName="Philter Paste"
+        Description="Redact names and other private details from text before you paste it into an AI assistant, on your own computer."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" />
+      </uap:VisualElements>
+
+      <Extensions>
+        <!-- Notifications (the hotkey's "Clipboard redacted" with Review and Remove from history).
+             Windows starts or calls this COM server when one is clicked; the Windows App SDK handles
+             the arguments. The CLSID must be the same in both entries. -->
+        <desktop:Extension Category="windows.toastNotificationActivation">
+          <desktop:ToastNotificationActivation ToastActivatorCLSID="5265C099-C7A9-45A6-9559-676B9DDFEFD9" />
+        </desktop:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="PhilterPaste.exe" Arguments="----AppNotificationActivated:" DisplayName="Philter Paste notifications">
+              <com:Class Id="5265C099-C7A9-45A6-9559-676B9DDFEFD9" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+
+        <!-- Start at sign-in, off until the user turns it on in Settings. Users can also change it in
+             Windows Settings > Apps > Startup. TaskId must match StartupLauncher.TaskId. -->
+        <uap5:Extension Category="windows.startupTask" Executable="PhilterPaste.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:StartupTask TaskId="PhilterPasteStartup" Enabled="false" DisplayName="Philter Paste" />
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

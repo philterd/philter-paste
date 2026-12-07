@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "PhilterPaste (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "PhilterPaste (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

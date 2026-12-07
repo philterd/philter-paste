@@ -1,0 +1,16 @@
+bin/
+obj/
+.vs/
+*.user
+AppPackages/
+TestResults/
+artifacts/
+
+# On-device PhEye name model (~90 MB): downloaded at build time, not committed.
+PhilterPaste/Models/
+
+# Local Azure Artifact Signing settings (account and profile): never commit.
+signing.local.json
+
+# MkDocs output from a local "mkdocs build".
+docs/site/

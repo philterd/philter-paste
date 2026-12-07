@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="PhilterPaste.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <ScrollViewer>
+        <StackPanel
+            MaxWidth="900"
+            Padding="24,8,24,24"
+            Spacing="14">
+
+            <!--  Preset  -->
+            <Border Padding="18,16" Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="2">
+                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Preset" />
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="A starting point. Change any switch below." />
+                    </StackPanel>
+                    <ComboBox
+                        x:Name="PresetBox"
+                        Grid.Column="1"
+                        MinWidth="180"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="Preset"
+                        SelectionChanged="PresetBox_SelectionChanged" />
+                </Grid>
+            </Border>
+
+            <!--  Kinds  -->
+            <Border Padding="18,16" Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Redact these" />
+                    <Grid
+                        x:Name="KindsGrid"
+                        ColumnSpacing="20"
+                        RowSpacing="4" />
+                    <TextBlock
+                        x:Name="NamesBestEffortNote"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="Names are found by an on-device model. Name detection is best-effort: some names can be missed, so check them before you paste. The other kinds are matched by fixed patterns."
+                        TextWrapping="Wrap"
+                        Visibility="Collapsed" />
+                    <TextBlock
+                        x:Name="NameModelNote"
+                        Foreground="{ThemeResource CautionTextBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="The on-device name model is missing, so names are not being redacted. Reinstall Philter Paste to restore it."
+                        TextWrapping="Wrap"
+                        Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+
+            <!--  Hotkey  -->
+            <Border Padding="18,16" Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Hotkey" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="Copy text anywhere, press the hotkey, and the clipboard holds the redacted text. Works while Philter Paste is in the notification area."
+                        TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="Redact clipboard" />
+                        <TextBox
+                            x:Name="HotkeyBox"
+                            Width="190"
+                            AutomationProperties.HelpText="Focus this box and press the new shortcut."
+                            AutomationProperties.Name="Redact clipboard hotkey"
+                            GotFocus="HotkeyBox_GotFocus"
+                            IsReadOnly="True"
+                            LostFocus="HotkeyBox_LostFocus"
+                            PlaceholderText="Off"
+                            PreviewKeyDown="HotkeyBox_PreviewKeyDown" />
+                        <Button
+                            x:Name="TurnOffHotkeyButton"
+                            Click="TurnOffHotkeyButton_Click"
+                            Content="Turn off" />
+                        <Button
+                            x:Name="ResetHotkeyButton"
+                            Click="ResetHotkeyButton_Click"
+                            Content="Reset" />
+                    </StackPanel>
+                    <TextBlock
+                        x:Name="HotkeyStatus"
+                        Foreground="{ThemeResource CautionTextBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        TextWrapping="Wrap"
+                        Visibility="Collapsed" />
+                    <CheckBox
+                        x:Name="ShowNotificationBox"
+                        Click="ShowNotificationBox_Click"
+                        Content="Show a notification after redacting" />
+                </StackPanel>
+            </Border>
+
+            <!--  Start at sign-in  -->
+            <Border Padding="18,16" Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Start at sign-in" />
+                    <CheckBox
+                        x:Name="StartAtSignInBox"
+                        Click="StartAtSignInBox_Click"
+                        Content="Start Philter Paste when I sign in to Windows" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="It starts in the notification area, ready for the hotkey, without opening this window."
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        x:Name="StartAtSignInStatus"
+                        Foreground="{ThemeResource CautionTextBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        TextWrapping="Wrap"
+                        Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+
+            <!--  Clipboard history  -->
+            <Border Padding="18,16" Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Clipboard history" />
+                    <CheckBox
+                        x:Name="KeepOutOfHistoryBox"
+                        Click="KeepOutOfHistoryBox_Click"
+                        Content="Keep redacted text out of Windows clipboard history and sync" />
+                </StackPanel>
+            </Border>
+
+            <!--  Session  -->
+            <Border Padding="18,14" Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="2">
+                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Session" />
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="Placeholders stay the same until the session clears. Kept in memory only."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="Clear after" />
+                    <ComboBox
+                        x:Name="SessionClearBox"
+                        Grid.Column="2"
+                        MinWidth="200"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="Clear session after"
+                        SelectionChanged="SessionClearBox_SelectionChanged">
+                        <ComboBoxItem Content="1 hour idle" Tag="AfterOneHourIdle" />
+                        <ComboBoxItem Content="When Philter Paste exits" Tag="OnExit" />
+                    </ComboBox>
+                </Grid>
+            </Border>
+
+            <!--  About  -->
+            <Border
+                x:Name="AboutCard"
+                Padding="18,16"
+                Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="About" />
+                    <Grid ColumnSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Image
+                            Width="48"
+                            Height="48"
+                            VerticalAlignment="Top"
+                            AutomationProperties.AccessibilityView="Raw"
+                            Source="Assets/Square44x44Logo.targetsize-48_altform-unplated.png" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Philter Paste" />
+                            <TextBlock
+                                x:Name="VersionText"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                IsTextSelectionEnabled="True"
+                                Style="{StaticResource CaptionTextBlockStyle}" />
+                            <TextBlock
+                                x:Name="CopyrightText"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}" />
+                            <TextBlock
+                                x:Name="StoreLicenseText"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Visibility="Collapsed" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Margin="-12,0,0,0">
+                        <!--  Getting help  -->
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <HyperlinkButton Click="HelpLink_Click" ToolTipService.ToolTip="Opens philterd.ai in your browser (F1)">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="Help and documentation" />
+                                    <FontIcon FontSize="12" Glyph="&#xE8A7;" />
+                                </StackPanel>
+                            </HyperlinkButton>
+                            <HyperlinkButton
+                                Click="FeedbackLink_Click"
+                                Content="Send feedback"
+                                ToolTipService.ToolTip="Email support@philterd.ai" />
+                        </StackPanel>
+                        <!--  Legal  -->
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <HyperlinkButton Click="LicenseLink_Click" ToolTipService.ToolTip="The Philterd Commercial License Agreement, on philterd.ai">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="License agreement" />
+                                    <FontIcon FontSize="12" Glyph="&#xE8A7;" />
+                                </StackPanel>
+                            </HyperlinkButton>
+                            <HyperlinkButton Click="PrivacyLink_Click" ToolTipService.ToolTip="Opens philterd.ai in your browser">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="Privacy policy" />
+                                    <FontIcon FontSize="12" Glyph="&#xE8A7;" />
+                                </StackPanel>
+                            </HyperlinkButton>
+                            <HyperlinkButton
+                                Click="NoticesLink_Click"
+                                Content="Third-party notices"
+                                ToolTipService.ToolTip="The licenses of the open-source software and the name model Philter Paste includes" />
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock
+                        x:Name="NoEmailAppText"
+                        Foreground="{ThemeResource CautionTextBrush}"
+                        IsTextSelectionEnabled="True"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="No email app is set up. Send your feedback to support@philterd.ai."
+                        TextWrapping="Wrap"
+                        Visibility="Collapsed" />
+                    <TextBlock
+                        x:Name="NoticesMissingText"
+                        Foreground="{ThemeResource CautionTextBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="The notices file is missing. Reinstall Philter Paste to restore it."
+                        TextWrapping="Wrap"
+                        Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

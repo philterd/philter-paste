@@ -1,0 +1,6 @@
+{
+  "_comment": "Copy to signing.local.json (git ignores it) and fill in Philterd's Azure Artifact Signing account. build.ps1 reads it.",
+  "Endpoint": "https://eus.codesigning.azure.net/",
+  "CodeSigningAccountName": "my-artifact-signing-account",
+  "CertificateProfileName": "my-certificate-profile"
+}
