@@ -15,11 +15,13 @@ For current pricing and terms, see **[philterd.ai](https://philterd.ai)**.
 
 ## The license agreement
 
-Philter Paste shows the [Philterd Commercial License Agreement](https://philterd.ai/philterd-eula/) the
-first time you open it, and you need to choose **I Agree** before you can use it. Choosing **Decline**,
-or closing the window, closes Philter Paste. **Read it on philterd.ai** opens the same agreement in your
-browser. If Philterd updates the agreement, Philter Paste shows the new version the next time it starts.
-You can read it at any time from **Settings → About → License agreement**.
+Philter Paste asks you to agree to the
+[Philterd Commercial License Agreement](https://philterd.ai/philterd-eula/) the first time you open it.
+Choose **Read the agreement in your browser** to open it on philterd.ai; **I Agree** becomes available
+once you have. Choosing **I Disagree**, or closing the window, closes Philter Paste. Philter Paste
+doesn't download or keep a copy of the agreement: the page on philterd.ai is the agreement. If Philterd
+updates the agreement, Philter Paste asks again the next time it starts. You can read it at any time
+from **Settings → About → License agreement**.
 
 Your agreement is recorded for your Windows user account, so each person who uses Philter Paste on a
 shared PC agrees for themselves.

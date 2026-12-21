@@ -35,49 +35,6 @@
     <Content Include="..\NOTICE" Link="NOTICE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- The Philterd Commercial License Agreement, shown at first launch. Downloaded from philterd.ai into obj\
-       (not kept in git) and copied to EULA.txt in the output. The pinned SHA-256 ties the text to
-       AppInfo.LicenseVersion: when Philterd updates the agreement, the hash check fails until both are updated
-       together, so no one is asked to agree to new text under an old version. A Release build fails without the
-       agreement; a Debug build warns and goes on, and the app then links to the web page instead. -->
-  <PropertyGroup>
-    <EulaUrl>https://philterd.ai/philterd-eula.txt</EulaUrl>
-    <EulaDir Condition="'$(EulaDir)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'eula'))</EulaDir>
-    <EulaFile>$([System.IO.Path]::Combine('$(EulaDir)', 'EULA.txt'))</EulaFile>
-    <!-- Version 2.0. Update with AppInfo.LicenseVersion. -->
-    <EulaSha256>0E1FD36AB954B41098DE2BDC90482301781485B43F61B3507E8EC1CC062134A0</EulaSha256>
-  </PropertyGroup>
-
-  <Target Name="DownloadEula" BeforeTargets="AssignTargetPaths">
-    <PropertyGroup>
-      <_EulaIsRelease Condition="'$(Configuration)' == 'Release'">true</_EulaIsRelease>
-      <_EulaHash />
-    </PropertyGroup>
-
-    <!-- Reuse the cached copy only if it is the pinned one; otherwise fetch it again. -->
-    <GetFileHash Condition="Exists('$(EulaFile)')" Files="$(EulaFile)" Algorithm="SHA256">
-      <Output TaskParameter="Hash" PropertyName="_EulaHash" />
-    </GetFileHash>
-    <Delete Condition="Exists('$(EulaFile)') And '$(_EulaHash)' != '$(EulaSha256)'" Files="$(EulaFile)" />
-    <MakeDir Condition="!Exists('$(EulaFile)')" Directories="$(EulaDir)" />
-    <DownloadFile Condition="!Exists('$(EulaFile)') And '$(_EulaIsRelease)' == 'true'" SourceUrl="$(EulaUrl)" DestinationFolder="$(EulaDir)" DestinationFileName="EULA.txt" Retries="3" />
-    <DownloadFile Condition="!Exists('$(EulaFile)') And '$(_EulaIsRelease)' != 'true'" SourceUrl="$(EulaUrl)" DestinationFolder="$(EulaDir)" DestinationFileName="EULA.txt" Retries="3" ContinueOnError="WarnAndContinue" />
-
-    <GetFileHash Condition="Exists('$(EulaFile)')" Files="$(EulaFile)" Algorithm="SHA256">
-      <Output TaskParameter="Hash" PropertyName="_EulaHash" />
-    </GetFileHash>
-    <PropertyGroup>
-      <_EulaMismatchText>The agreement at $(EulaUrl) has changed (expected SHA-256 $(EulaSha256), got $(_EulaHash)). Read the new text, then set EulaSha256 in PhilterPaste.csproj and AppInfo.LicenseVersion to match it.</_EulaMismatchText>
-    </PropertyGroup>
-    <Error Condition="Exists('$(EulaFile)') And '$(_EulaHash)' != '$(EulaSha256)' And '$(_EulaIsRelease)' == 'true'" Text="$(_EulaMismatchText)" />
-    <Warning Condition="Exists('$(EulaFile)') And '$(_EulaHash)' != '$(EulaSha256)' And '$(_EulaIsRelease)' != 'true'" Text="$(_EulaMismatchText) This build leaves it out." />
-    <Error Condition="!Exists('$(EulaFile)') And '$(_EulaIsRelease)' == 'true'" Text="The license agreement could not be downloaded from $(EulaUrl), and a Release build must include it." />
-
-    <ItemGroup Condition="Exists('$(EulaFile)') And '$(_EulaHash)' == '$(EulaSha256)'">
-      <Content Include="$(EulaFile)" Link="EULA.txt" CopyToOutputDirectory="PreserveNewest" />
-    </ItemGroup>
-  </Target>
-
   <ItemGroup>
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>

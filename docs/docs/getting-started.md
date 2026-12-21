@@ -42,13 +42,14 @@ Choose the file that matches your PC: `x64` for Intel/AMD PCs, `arm64` for Windo
 
 ## Your first time opening Philter Paste
 
-The first time you open Philter Paste, it shows the **Philterd Commercial License Agreement**. Read it and
-choose **I Agree** to continue, or **Decline** to close the app (closing the window declines too).
-Philter Paste does nothing at all, not even the hotkey, until you have agreed. If Philterd updates the
-agreement, Philter Paste shows it again the next time it starts. See
+The first time you open Philter Paste, it asks you to agree to the **Philterd Commercial License
+Agreement**. Choose **Read the agreement in your browser** to open it, then choose **I Agree** to
+continue (it becomes available once you've opened the agreement), or **I Disagree** to close the app
+(closing the window disagrees too). Philter Paste does nothing at all, not even the hotkey, until you
+have agreed. If Philterd updates the agreement, Philter Paste asks again the next time it starts. See
 [Licensing & Support](licensing.md#the-license-agreement).
 
-![The license agreement window, with the agreement text, a Read it on philterd.ai link, and Decline and I Agree buttons](img/license-agreement.png)
+![The license agreement window, with a Read the agreement in your browser button, and I Disagree and I Agree buttons](img/license-agreement.png)
 
 *The license agreement, shown before Philter Paste does anything.*
 
