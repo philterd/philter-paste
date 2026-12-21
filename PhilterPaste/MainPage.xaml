@@ -98,20 +98,29 @@
         </Grid>
 
         <StackPanel Grid.Row="1" Spacing="8">
-            <!--  Microsoft Store installs in the free trial  -->
+            <!--  Work use without a work license: a reminder, never a lock  -->
             <InfoBar
-                x:Name="TrialBar"
-                Title="Free trial"
-                Closed="TrialBar_Closed"
+                x:Name="WorkUseBar"
+                Title="Work use needs a subscription"
+                Closed="WorkUseBar_Closed"
                 IsClosable="True"
                 IsOpen="False"
+                Message="Philter Paste is free for personal use and for trying it out. If you've bought a subscription, enter it to stop this reminder."
                 Severity="Informational">
-                <InfoBar.ActionButton>
-                    <Button
-                        x:Name="TrialBuyButton"
-                        Click="TrialBuyButton_Click"
-                        Content="Buy Philter Paste" />
-                </InfoBar.ActionButton>
+                <InfoBar.Content>
+                    <StackPanel
+                        Margin="0,0,0,12"
+                        Orientation="Horizontal"
+                        Spacing="8">
+                        <Button Click="EnterLicenseButton_Click" Content="Enter subscription" />
+                        <HyperlinkButton Click="PricingLink_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="See plans and pricing" />
+                                <FontIcon FontSize="12" Glyph="&#xE8A7;" />
+                            </StackPanel>
+                        </HyperlinkButton>
+                    </StackPanel>
+                </InfoBar.Content>
             </InfoBar>
 
             <InfoBar

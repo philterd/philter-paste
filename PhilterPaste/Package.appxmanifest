@@ -78,6 +78,9 @@
   </Applications>
 
   <Capabilities>
+    <!-- Declared for the Store listing: runFullTrust already allows it. Philter Paste uses the network
+         only to check a work license with account.philterd.ai, never for redaction. -->
+    <Capability Name="internetClient" />
     <rescap:Capability Name="runFullTrust" />
   </Capabilities>
 </Package>

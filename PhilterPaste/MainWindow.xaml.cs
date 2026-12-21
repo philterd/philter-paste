@@ -92,18 +92,9 @@ namespace PhilterPaste
         public void ShowMainPage(string? text = null)
         {
             ShowAndActivate();
-            if (!App.Current.License.CanRedact)
-            {
-                if (RootFrame.Content is not TrialEndedPage)
-                {
-                    NavigateFresh(typeof(TrialEndedPage));
-                }
-                return;
-            }
             if (RootFrame.CurrentSourcePageType != typeof(MainPage))
             {
-                // Back to the main page the user came from (it keeps their text), unless what's behind is
-                // the trial-ended page from before a purchase.
+                // Back to the main page the user came from (it keeps their text).
                 if (RootFrame.CanGoBack && RootFrame.BackStack[^1].SourcePageType == typeof(MainPage))
                 {
                     RootFrame.GoBack();
@@ -119,23 +110,6 @@ namespace PhilterPaste
             }
         }
 
-        /// <summary>
-        /// Follows the Store license: once the trial has ended the window shows the trial-ended page in
-        /// place of the main page, and after a purchase the main page comes back.
-        /// </summary>
-        public void ApplyLicense()
-        {
-            var ended = !App.Current.License.CanRedact;
-            if (ended && RootFrame.Content is MainPage)
-            {
-                NavigateFresh(typeof(TrialEndedPage));
-            }
-            else if (!ended && RootFrame.Content is TrialEndedPage)
-            {
-                NavigateFresh(typeof(MainPage));
-            }
-        }
-
         /// <summary>Shows a page with nothing to go back to.</summary>
         private void NavigateFresh(Type page)
         {
@@ -145,24 +119,24 @@ namespace PhilterPaste
         }
 
         /// <summary>Shows the settings page.</summary>
-        public void ShowSettings() => ShowSettings(about: false);
+        public void ShowSettings() => ShowSettings(section: null);
 
         /// <summary>Shows the settings page scrolled to About.</summary>
-        public void ShowAbout() => ShowSettings(about: true);
+        public void ShowAbout() => ShowSettings(SettingsPage.AboutSection);
 
-        private void ShowSettings(bool about)
+        /// <summary>Shows the settings page scrolled to Work license, to enter or check a license.</summary>
+        public void ShowWorkLicense() => ShowSettings(SettingsPage.WorkLicenseSection);
+
+        private void ShowSettings(string? section)
         {
             ShowAndActivate();
             if (RootFrame.Content is SettingsPage page)
             {
-                if (about)
-                {
-                    page.ShowAbout();
-                }
+                page.ShowSection(section);
             }
             else
             {
-                RootFrame.Navigate(typeof(SettingsPage), about ? SettingsPage.AboutSection : null);
+                RootFrame.Navigate(typeof(SettingsPage), section);
             }
         }
 
@@ -257,13 +231,6 @@ namespace PhilterPaste
         {
             if (_redactingClipboard)
             {
-                return;
-            }
-            if (!App.Current.License.CanRedact)
-            {
-                // Always say so, even with notifications off: otherwise the hotkey seems broken.
-                _notifier.ShowMessage("Your free trial has ended",
-                    "The clipboard is unchanged. Open Philter Paste to buy it in the Microsoft Store.");
                 return;
             }
 
@@ -400,25 +367,12 @@ namespace PhilterPaste
                     IsEnabled = app.Session.PlaceholderCount > 0 || app.Session.KeptCount > 0,
                 },
                 TrayMenuItem.Separator,
-                .. (app.License.Kind is LicenseKind.Trial or LicenseKind.Expired
-                    ? new[] { new TrayMenuItem("Buy Philter Paste", async () => await BuyFromTrayAsync()) }
-                    : []),
                 new TrayMenuItem("Settings", ShowSettings),
                 new TrayMenuItem("Help", AppInfo.OpenHelp),
                 new TrayMenuItem("About Philter Paste", ShowAbout),
                 TrayMenuItem.Separator,
                 new TrayMenuItem("Exit", ExitApp),
             ];
-        }
-
-        /// <summary>Opens the Store's purchase dialog over the window, and says so if it fails.</summary>
-        private async Task BuyFromTrayAsync()
-        {
-            ShowMainPage();
-            if (StoreLicense.Describe(await App.Current.License.PurchaseAsync()) is { } problem)
-            {
-                _notifier.ShowMessage("Philter Paste wasn't bought", problem);
-            }
         }
 
         private void ChoosePreset(Preset preset)
@@ -435,14 +389,6 @@ namespace PhilterPaste
             var onSettings = e.SourcePageType == typeof(SettingsPage);
             AppTitleBar.Title = onSettings ? "Philter Paste settings" : "Philter Paste";
             SettingsButton.Visibility = onSettings ? Visibility.Collapsed : Visibility.Visible;
-
-            // The license may have changed while the user was in Settings: going back must not reach the
-            // main page after the trial ended, nor the trial-ended page after a purchase.
-            var ended = !App.Current.License.CanRedact;
-            if ((ended && e.SourcePageType == typeof(MainPage)) || (!ended && e.SourcePageType == typeof(TrialEndedPage)))
-            {
-                DispatcherQueue.TryEnqueue(ApplyLicense);
-            }
         }
 
         private void AppTitleBar_BackRequested(TitleBar sender, object args)

@@ -47,7 +47,7 @@ See [Placeholders and Sessions](sessions.md).
 
 Check that Philter Paste is running (its icon is in the notification area) and that a hotkey is set in
 [Settings](settings.md#hotkey). If another app uses the same shortcut, Settings says so; choose a
-different one. If your free trial has ended, the hotkey tells you so with a notification.
+different one.
 
 ## Where did the window go when I closed it?
 

@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 using PhilterPaste.Core;
+using PhilterPaste.Core.Licensing;
 using PhilterPaste.Services;
 using Windows.System;
 using Windows.UI.Core;
@@ -24,8 +25,16 @@ namespace PhilterPaste
             BuildKindsGrid();
 
             // Settings can change elsewhere too, e.g. a preset picked from the tray menu.
-            Loaded += (_, _) => App.Current.SettingsChanged += Settings_Changed;
-            Unloaded += (_, _) => App.Current.SettingsChanged -= Settings_Changed;
+            Loaded += (_, _) =>
+            {
+                App.Current.SettingsChanged += Settings_Changed;
+                App.Current.License.Changed += License_Changed;
+            };
+            Unloaded += (_, _) =>
+            {
+                App.Current.SettingsChanged -= Settings_Changed;
+                App.Current.License.Changed -= License_Changed;
+            };
         }
 
         private static MainWindow? Window => App.Current.MainWindow;
@@ -43,42 +52,249 @@ namespace PhilterPaste
         /// <summary>Navigation parameter that opens the page scrolled to About.</summary>
         public const string AboutSection = "about";
 
+        /// <summary>Navigation parameter that opens the page scrolled to Work license.</summary>
+        public const string WorkLicenseSection = "work-license";
+
+        private string? _pendingSection;
+
         protected override async void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
             Load();
             VersionText.Text = $"Version {AppInfo.Version}";
             CopyrightText.Text = AppInfo.Copyright;
-            var license = App.Current.License;
-            string? licenseText = license.Kind switch
-            {
-                LicenseKind.Full => "Bought in the Microsoft Store",
-                LicenseKind.Trial => $"Microsoft Store free trial: {StoreLicense.DescribeRemaining(license.TrialRemaining).ToLowerInvariant()}",
-                LicenseKind.Expired => "Microsoft Store free trial: ended",
-                _ => null,
-            };
-            StoreLicenseText.Text = licenseText ?? string.Empty;
-            StoreLicenseText.Visibility = licenseText is null ? Visibility.Collapsed : Visibility.Visible;
-            if (e.Parameter as string == AboutSection)
+            ShowWorkLicense();
+            if (e.Parameter is string section)
             {
                 // Wait for layout, so the card has a position to scroll to.
-                Loaded += ScrollToAboutOnLoad;
+                _pendingSection = section;
+                Loaded += ScrollToSectionOnLoad;
             }
             // Windows owns this setting (the user can change it in Windows Settings), so ask it each time.
             ShowStartupState(await StartupLauncher.GetStateAsync());
         }
 
-        // ----- About -----
-
-        private void ScrollToAboutOnLoad(object sender, RoutedEventArgs e)
+        private void ScrollToSectionOnLoad(object sender, RoutedEventArgs e)
         {
-            Loaded -= ScrollToAboutOnLoad;
-            ShowAbout();
+            Loaded -= ScrollToSectionOnLoad;
+            ShowSection(_pendingSection);
         }
 
+        /// <summary>Scrolls to <see cref="AboutSection"/> or <see cref="WorkLicenseSection"/>; anything else stays put.</summary>
+        public void ShowSection(string? section)
+        {
+            switch (section)
+            {
+                case AboutSection:
+                    AboutCard.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 1 });
+                    break;
+                case WorkLicenseSection:
+                    WorkLicenseCard.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0 });
+                    if (!App.Current.License.IsLicensed)
+                    {
+                        EmailBox.Focus(FocusState.Programmatic);
+                    }
+                    break;
+            }
+        }
+
+        // ----- Work license -----
+
+        private LicenseActivation? _activation;
+        private bool _showingUsage;
+        private bool _licenseBusy;
+
+        private LicenseActivation Activation => _activation ??= App.Current.License.CreateActivation();
+
+        private void License_Changed(object? sender, EventArgs e) => ShowWorkLicense();
+
+        /// <summary>Shows the license, or how to enter one, here and in About.</summary>
+        private void ShowWorkLicense()
+        {
+            var service = App.Current.License;
+            var license = service.Current;
+            var licensed = license is not null;
+
+            WorkLicenseStatus.Text = license is not null
+                ? LicenseActivation.Describe(license)
+                : service.Usage switch
+                {
+                    UsageKind.Work => "No work license is entered on this computer.",
+                    UsageKind.Personal => "You use Philter Paste for personal use: no license needed.",
+                    _ => "No work license is entered on this computer.",
+                };
+            AboutLicenseText.Text = license is not null
+                ? $"Licensed for work use through {license.Expires.ToString("MMMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)}"
+                : service.Usage == UsageKind.Personal ? "Personal use" : "No work license";
+
+            UsageRow.Visibility = licensed ? Visibility.Collapsed : Visibility.Visible;
+            EnterPanel.Visibility = licensed ? Visibility.Collapsed : Visibility.Visible;
+            ImportLink.Visibility = licensed ? Visibility.Collapsed : Visibility.Visible;
+            RemoveLink.Visibility = licensed ? Visibility.Visible : Visibility.Collapsed;
+
+            _showingUsage = true;
+            UsageBox.SelectedIndex = service.Usage switch
+            {
+                UsageKind.Personal => 0,
+                UsageKind.Work => 1,
+                _ => -1,
+            };
+            _showingUsage = false;
+        }
+
+        private void UsageBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_showingUsage || (UsageBox.SelectedItem as FrameworkElement)?.Tag is not string tag)
+            {
+                return;
+            }
+            App.Current.License.SetUsage(Enum.Parse<UsageKind>(tag));
+        }
+
+        private void EmailBox_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key == VirtualKey.Enter)
+            {
+                e.Handled = true;
+                SendCodeButton_Click(sender, e);
+            }
+        }
+
+        private void CodeBox_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key == VirtualKey.Enter)
+            {
+                e.Handled = true;
+                VerifyButton_Click(sender, e);
+            }
+        }
+
+        private async void SendCodeButton_Click(object sender, RoutedEventArgs e)
+        {
+            var step = await RunLicenseStepAsync(() => Activation.SendCodeAsync(EmailBox.Text));
+            if (step.Success)
+            {
+                CodePanel.Visibility = Visibility.Visible;
+                CodeBox.Text = string.Empty;
+                CodeBox.Focus(FocusState.Programmatic);
+            }
+        }
+
+        private async void VerifyButton_Click(object sender, RoutedEventArgs e)
+        {
+            var step = await RunLicenseStepAsync(() => Activation.VerifyAsync(CodeBox.Text));
+            if (!Activation.CodeRequested)
+            {
+                // The code is used up (licensed, or no license for that email): a new one is needed.
+                CodePanel.Visibility = Visibility.Collapsed;
+            }
+            if (step.Success)
+            {
+                LicenseChanged();
+            }
+        }
+
+        private async void ImportLink_Click(object sender, RoutedEventArgs e)
+        {
+            if (Window is not { } window)
+            {
+                return;
+            }
+            var picker = new Windows.Storage.Pickers.FileOpenPicker();
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(window));
+            picker.FileTypeFilter.Add(".txt");
+            picker.FileTypeFilter.Add("*");
+            var file = await picker.PickSingleFileAsync();
+            if (file is null)
+            {
+                return;
+            }
+            var text = LicenseActivation.ReadLicenseFile(file.Path);
+            var step = text is null
+                ? new ActivationStep(false, LicenseActivation.InvalidFileMessage)
+                : Activation.Import(text);
+            ShowActivationStatus(step);
+            if (step.Success)
+            {
+                LicenseChanged();
+            }
+        }
+
+        private async void RemoveLink_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Remove the work license?",
+                Content = "Philter Paste keeps working. To license it again, enter your subscription or import a license file.",
+                PrimaryButtonText = "Remove",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Close,
+            };
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            {
+                return;
+            }
+            ShowActivationStatus(Activation.Remove());
+            LicenseChanged();
+        }
+
+        private void PricingLink_Click(object sender, RoutedEventArgs e) => AppInfo.OpenPricing();
+
+        private void AccountLink_Click(object sender, RoutedEventArgs e) => AppInfo.OpenAccount();
+
+        /// <summary>Runs a step with the buttons disabled and the busy ring on, then shows its message.</summary>
+        private async Task<ActivationStep> RunLicenseStepAsync(Func<Task<ActivationStep>> step)
+        {
+            if (_licenseBusy)
+            {
+                // Enter pressed again while a request is out: ignore it, the first answer is on its way.
+                return new ActivationStep(false, ActivationStatus.Text);
+            }
+            _licenseBusy = true;
+            SendCodeButton.IsEnabled = false;
+            VerifyButton.IsEnabled = false;
+            LicenseBusyRing.IsActive = true;
+            LicenseBusyRing.Visibility = Visibility.Visible;
+            try
+            {
+                var result = await step();
+                ShowActivationStatus(result);
+                return result;
+            }
+            finally
+            {
+                _licenseBusy = false;
+                SendCodeButton.IsEnabled = true;
+                VerifyButton.IsEnabled = true;
+                LicenseBusyRing.IsActive = false;
+                LicenseBusyRing.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private void ShowActivationStatus(ActivationStep step)
+        {
+            ActivationStatus.Text = step.Message;
+            if (step.Success)
+            {
+                ActivationStatus.ClearValue(TextBlock.ForegroundProperty);
+            }
+            else
+            {
+                ActivationStatus.Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CautionTextBrush"];
+            }
+            ActivationStatus.Visibility = Visibility.Visible;
+            Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(ActivationStatus)?
+                .RaiseAutomationEvent(Microsoft.UI.Xaml.Automation.Peers.AutomationEvents.LiveRegionChanged);
+        }
+
+        /// <summary>Updates this page, and the main page's reminder, after a license was entered or removed.</summary>
+        private void LicenseChanged() => App.Current.License.NotifyChanged();
+
+        // ----- About -----
+
         /// <summary>Scrolls to the About card.</summary>
-        public void ShowAbout() =>
-            AboutCard.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 1 });
+        public void ShowAbout() => ShowSection(AboutSection);
 
         private void HelpLink_Click(object sender, RoutedEventArgs e) => AppInfo.OpenHelp();
 

@@ -54,6 +54,35 @@
                     IsTextSelectionEnabled="True"
                     TextWrapping="Wrap"
                     Visibility="Collapsed" />
+
+                <!--  Personal or work use. Hidden for someone who already has a work license.  -->
+                <StackPanel
+                    x:Name="UsagePanel"
+                    Margin="0,8,0,0"
+                    Spacing="6">
+                    <TextBlock
+                        x:Name="UsageHeading"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="How will you use Philter Paste?" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="Philter Paste is free for personal use and for trying it out. Using it for work (your job, your clients, or an organization, even if you work alone) needs a subscription."
+                        TextWrapping="Wrap" />
+                    <RadioButtons
+                        x:Name="UsageChoice"
+                        AutomationProperties.LabeledBy="{x:Bind UsageHeading}"
+                        SelectionChanged="UsageChoice_SelectionChanged">
+                        <RadioButton Content="Personal use" Tag="personal" />
+                        <RadioButton Content="Work use, and I'm trying it out" Tag="trying" />
+                        <RadioButton Content="Work use, and I have a subscription" Tag="licensed" />
+                    </RadioButtons>
+                    <HyperlinkButton Margin="-12,0,0,0" Click="Pricing_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="See plans and pricing" />
+                            <FontIcon FontSize="12" Glyph="&#xE8A7;" />
+                        </StackPanel>
+                    </HyperlinkButton>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
 

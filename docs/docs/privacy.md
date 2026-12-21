@@ -12,12 +12,17 @@ It also doesn't **keep** your text:
 - [Placeholders](sessions.md), and the details they stand for, are kept in memory only, and forgotten
   when the session clears or Philter Paste exits.
 - The only files Philter Paste saves are its settings (which filters are on, your hotkey, and similar
-  choices) and a record of which version of the license agreement you accepted. Neither contains any of
+  choices), a record of which version of the license agreement you accepted and whether you use Philter
+  Paste for personal use or work, and your work license if you enter one. None of them contains any of
   your text.
 
-The only times Philter Paste uses the network are to check your license with the Microsoft Store (Store
-copies only), to install updates (Store copies, and business copies installed from an App Installer
-link), and when you open a link such as **Help** or **Privacy policy** in your browser.
+The only times Philter Paste uses the network are:
+
+- To check a work license with account.philterd.ai: while you enter a subscription, and about once a
+  month on computers where a license has been entered. A computer with no license never contacts it.
+  See [Licensing & Support](licensing.md#network-use).
+- To install updates (Microsoft Store copies, and business copies installed from an App Installer link).
+- When you open a link such as **Help** or **Privacy policy** in your browser.
 
 ## Windows clipboard history
 

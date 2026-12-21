@@ -46,7 +46,7 @@ Clicking any of the other notifications opens the main window. A new hotkey noti
 previous one, so they don't pile up.
 
 You can turn these notifications off in [Settings](settings.md#hotkey). Philter Paste still tells you
-if the clipboard couldn't be redacted, and if your free trial has ended.
+if the clipboard couldn't be redacted.
 
 So that **Review** and **Remove from history** work, Philter Paste remembers the original text of your
 last five hotkey redactions, **in memory only**. It forgets them when the session is cleared or Philter

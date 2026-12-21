@@ -47,7 +47,7 @@ namespace PhilterPaste
             SettingsChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        protected override void OnLaunched(LaunchActivatedEventArgs args)
+        protected override async void OnLaunched(LaunchActivatedEventArgs args)
         {
             Settings = SettingsStore.Load();
             StartupLauncher.RegisterRestartAfterUpdate();
@@ -60,23 +60,35 @@ namespace PhilterPaste
                 {
                     _window.ShowMainPage();
                 }
+                else if (_licenseWindow is not null)
+                {
+                    _licenseWindow.ShowAndActivate();
+                }
                 else
                 {
-                    _licenseWindow?.ShowAndActivate();
+                    // Still importing the machine license file: show the window once it's up.
+                    _showWhenStarted = true;
                 }
             });
+
+            // A license file IT placed for everyone on this computer is imported first, so its users are
+            // never asked whether they use Philter Paste for personal use or work.
+            License = new WorkLicenseService();
+            await License.ImportMachineFileAsync();
 
             // Nothing runs, not even the hotkey or tray icon, until this user has agreed to the current terms.
             var licenses = LicenseAcceptanceStore.Default;
             if (licenses.HasAccepted(AppInfo.LicenseVersion))
             {
-                Start();
+                Start(showWindow: _showWhenStarted);
                 return;
             }
 
-            _licenseWindow = new LicenseWindow(termsChanged: licenses.Load() is not null);
-            _licenseWindow.Decided += (_, agreed) =>
+            var previous = licenses.Load();
+            _licenseWindow = new LicenseWindow(termsChanged: previous is not null, licensed: License.IsLicensed);
+            _licenseWindow.Decided += (sender, agreed) =>
             {
+                var window = (LicenseWindow)sender!;
                 _licenseWindow = null;
                 if (!agreed)
                 {
@@ -85,7 +97,10 @@ namespace PhilterPaste
                 }
                 try
                 {
-                    licenses.Save(new LicenseAcceptance(AppInfo.LicenseVersion, DateTimeOffset.Now));
+                    // Someone with a license isn't asked: keep what they said before, or else take it as work use,
+                    // so if the license later ends (say, refunded) they get the reminder like anyone else.
+                    var usage = window.Usage ?? previous?.Usage ?? (License.IsLicensed ? UsageKind.Work : null);
+                    licenses.Save(new LicenseAcceptance(AppInfo.LicenseVersion, DateTimeOffset.Now, usage));
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
@@ -93,17 +108,26 @@ namespace PhilterPaste
                     // has agreed, so carry on; they're asked again next launch, which is the safe side.
                 }
                 // The user is here and just agreed: show the window even if this launch came from sign-in.
+                // Started now, so a window is open when the license window closes (the app exits when its
+                // last window closes).
                 Start(showWindow: true);
+                if (window.EnterLicenseNext)
+                {
+                    // Queued, so it runs after I Agree's click has finished and the license window has closed,
+                    // rather than re-activating, navigating and focusing the new window from inside that click.
+                    dispatcher.TryEnqueue(() => _window?.ShowWorkLicense());
+                }
             };
             _licenseWindow.Activate();
         }
 
         private LicenseWindow? _licenseWindow;
 
+        // Philter Paste was launched again while the machine license file was still being read.
+        private bool _showWhenStarted;
+
         private void Start(bool showWindow = false)
         {
-            // Before the window: its pages read the license as they open.
-            License = new StoreLicense(DispatcherQueue.GetForCurrentThread());
             _window = new MainWindow();
 
             // Started at sign-in: wait in the notification area, ready for the hotkey. The window
@@ -131,16 +155,13 @@ namespace PhilterPaste
             };
             _idleTimer.Start();
 
-            // Store installs: bought, in the trial, or trial ended. The Store also reports purchases made
-            // elsewhere (e.g. in the Store app), and an hourly check catches the trial running out while
-            // Philter Paste sits in the tray for days.
-            License.AttachWindow(WinRT.Interop.WindowNative.GetWindowHandle(_window));
-            License.Changed += (_, _) => _window.ApplyLicense();
-            _window.ApplyLicense();
-            _ = License.RefreshAsync();
+            // A stored work license is refreshed about monthly, so renewals (and refunds) are picked up. The
+            // hourly tick only checks whether a refresh is due: it contacts account.philterd.ai only then,
+            // and never when no license is stored. Philter Paste can sit in the tray for weeks.
+            _ = License.RefreshIfDueAsync();
             _licenseTimer = DispatcherQueue.GetForCurrentThread().CreateTimer();
             _licenseTimer.Interval = TimeSpan.FromHours(1);
-            _licenseTimer.Tick += async (_, _) => await License.RefreshAsync();
+            _licenseTimer.Tick += async (_, _) => await License.RefreshIfDueAsync();
             _licenseTimer.Start();
         }
 
@@ -163,7 +184,7 @@ namespace PhilterPaste
             });
         }
 
-        /// <summary>The Microsoft Store license. Copies not from the Store report <see cref="LicenseKind.NotFromStore"/>.</summary>
-        internal StoreLicense License { get; private set; } = null!;
+        /// <summary>The work license and the personal-or-work answer. Nothing is locked either way.</summary>
+        internal WorkLicenseService License { get; private set; } = null!;
     }
 }

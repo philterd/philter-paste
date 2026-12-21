@@ -13,20 +13,21 @@ redact.
 
 ## Getting Philter Paste
 
-There are two ways to get Philter Paste. Both are the same app.
+There are two ways to get Philter Paste. Both are the same app, and both are free to install: it's free
+for personal use and for trying it out, and work use needs a subscription. See
+[Licensing & Support](licensing.md#when-you-need-a-subscription).
 
-### From the Microsoft Store (individuals)
+### From the Microsoft Store
 
 1. Search for **Philter Paste** in the Microsoft Store app.
-2. Choose **Free trial** to try it, or buy it right away.
+2. Choose **Get** (it's free).
 3. When it has installed, open it from the Start menu.
 
-The Store keeps Philter Paste up to date automatically. See [Licensing & Support](licensing.md) for how
-the free trial works.
+The Store keeps Philter Paste up to date automatically.
 
 ### From Philterd (businesses)
 
-Businesses buy Philter Paste directly from Philterd and receive one of these:
+Businesses can also get copies signed by Philterd, as one of these:
 
 - **An App Installer link** (a file ending in `.appinstaller`). Open the link and click **Install**.
   Windows installs Philter Paste and **keeps it up to date** from then on: it checks for a new version
@@ -43,13 +44,21 @@ Choose the file that matches your PC: `x64` for Intel/AMD PCs, `arm64` for Windo
 ## Your first time opening Philter Paste
 
 The first time you open Philter Paste, it asks you to agree to the **Philterd Commercial License
-Agreement**. Choose **Read the agreement in your browser** to open it, then choose **I Agree** to
-continue (it becomes available once you've opened the agreement), or **I Disagree** to close the app
-(closing the window disagrees too). Philter Paste does nothing at all, not even the hotkey, until you
-have agreed. If Philterd updates the agreement, Philter Paste asks again the next time it starts. See
-[Licensing & Support](licensing.md#the-license-agreement).
+Agreement**:
 
-![The license agreement window, with a Read the agreement in your browser button, and I Disagree and I Agree buttons](img/license-agreement.png)
+1. Choose **Read the agreement in your browser** to open it.
+2. Choose how you'll use Philter Paste: **Personal use**, **Work use, and I'm trying it out**, or **Work
+   use, and I have a subscription**. Personal use and trying it out are free; work use needs a
+   subscription.
+3. Choose **I Agree** to continue (it becomes available once you've done both), or **I Disagree** to
+   close the app (closing the window disagrees too).
+
+If you chose **Work use, and I have a subscription**, Settings opens at **Work license** next, so you can
+[enter it](licensing.md#entering-your-subscription). Philter Paste does nothing at all, not even the
+hotkey, until you have agreed. If Philterd updates the agreement, Philter Paste asks again the next time
+it starts. See [Licensing & Support](licensing.md#the-license-agreement).
+
+![The license agreement window, with a Read the agreement in your browser button, the personal or work use choices, and I Disagree and I Agree buttons](img/license-agreement.png)
 
 *The license agreement, shown before Philter Paste does anything.*
 
@@ -83,7 +92,6 @@ a notification reminds you of this.
     - **Redact for**, to choose a [preset](supported-filters.md#presets)
     - **Clear session**, to forget the session's [placeholders](sessions.md) (greyed out when there's
       nothing to clear)
-    - **Buy Philter Paste**, during a Microsoft Store free trial
     - **Settings**, **Help**, and **About Philter Paste**
     - **Exit**, which closes Philter Paste completely and clears the session
 
@@ -110,4 +118,5 @@ To have Philter Paste start whenever you sign in to Windows, turn on **Start at 
 Uninstalling removes the app and its settings. Philter Paste never stores the text you redact, so there
 is nothing else to clean up. If you used the zip file, exit Philter Paste and delete the folder you
 extracted. To remove its settings too, delete `%LocalAppData%\Philterd\PhilterPaste` (your settings)
-and `%AppData%\Philterd\PhilterPaste` (the record that you agreed to the license).
+and `%AppData%\Philterd\PhilterPaste` (the record that you agreed to the license, and your work license
+if you entered one).

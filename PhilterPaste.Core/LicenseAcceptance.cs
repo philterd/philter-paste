@@ -1,9 +1,29 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace PhilterPaste.Core;
 
+/// <summary>How the person said they use Philter Paste, when they agreed to the license or later in Settings.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<UsageKind>))]
+public enum UsageKind
+{
+    /// <summary>Personal use: free.</summary>
+    Personal,
+
+    /// <summary>Work use: free while trying it out, then it needs a subscription.</summary>
+    Work,
+}
+
 /// <summary>A user's agreement to a version of the Philterd Commercial License Agreement.</summary>
-public sealed record LicenseAcceptance(string Version, DateTimeOffset AcceptedAt);
+/// <param name="Usage">Personal or work use, chosen with the agreement. Null in records from before the question was asked.</param>
+public sealed record LicenseAcceptance(string Version, DateTimeOffset AcceptedAt, UsageKind? Usage = null)
+{
+    /// <summary>
+    /// Whether to remind that work use needs a subscription: the user said work use and has no current
+    /// work license. Personal use, and users who haven't answered, are never reminded. Nothing is locked.
+    /// </summary>
+    public static bool ShouldRemind(UsageKind? usage, bool licensed) => usage == UsageKind.Work && !licensed;
+}
 
 /// <summary>
 /// Remembers which version of the license agreement the user agreed to. It is per user, never per machine:

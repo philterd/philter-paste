@@ -64,7 +64,7 @@ namespace PhilterPaste
                 App.Current.Session.Changed += Session_Changed;
                 App.Current.SettingsChanged += Settings_Changed;
                 App.Current.License.Changed += License_Changed;
-                ShowTrial();
+                ShowWorkUseReminder();
             };
             Unloaded += (_, _) =>
             {
@@ -98,44 +98,30 @@ namespace PhilterPaste
             }
         }
 
-        // ----- Store trial -----
+        // ----- Work use reminder -----
 
-        private bool _trialBarClosed;
+        // Closing the bar hides it until Philter Paste restarts. It's only shown here, in the window: never
+        // as a notification, and never during a hotkey redaction.
+        private static bool s_workUseBarClosed;
 
-        private void License_Changed(object? sender, EventArgs e) => ShowTrial();
+        private void License_Changed(object? sender, EventArgs e) => ShowWorkUseReminder();
 
-        private void ShowTrial()
+        private void ShowWorkUseReminder() =>
+            WorkUseBar.IsOpen = App.Current.License.ShouldRemind && !s_workUseBarClosed;
+
+        // Closed also fires when the bar is hidden in code (say, a license was just entered); only the user's
+        // click on the close button should keep it hidden.
+        private void WorkUseBar_Closed(InfoBar sender, InfoBarClosedEventArgs args)
         {
-            var license = App.Current.License;
-            if (license.Kind != LicenseKind.Trial)
+            if (args.Reason == InfoBarCloseReason.CloseButton)
             {
-                TrialBar.IsOpen = false;
-                return;
+                s_workUseBarClosed = true;
             }
-            TrialBar.Message = $"{StoreLicense.DescribeRemaining(license.TrialRemaining)}. Everything works during the trial.";
-            TrialBar.Severity = InfoBarSeverity.Informational;
-            // Closing it hides it until Philter Paste restarts.
-            TrialBar.IsOpen = !_trialBarClosed;
         }
 
-        private void TrialBar_Closed(InfoBar sender, InfoBarClosedEventArgs args) => _trialBarClosed = true;
+        private void EnterLicenseButton_Click(object sender, RoutedEventArgs e) => App.Current.MainWindow?.ShowWorkLicense();
 
-        private async void TrialBuyButton_Click(object sender, RoutedEventArgs e)
-        {
-            TrialBuyButton.IsEnabled = false;
-            try
-            {
-                if (StoreLicense.Describe(await App.Current.License.PurchaseAsync()) is { } problem)
-                {
-                    TrialBar.Message = problem;
-                    TrialBar.Severity = InfoBarSeverity.Warning;
-                }
-            }
-            finally
-            {
-                TrialBuyButton.IsEnabled = true;
-            }
-        }
+        private void PricingLink_Click(object sender, RoutedEventArgs e) => AppInfo.OpenPricing();
 
         // ----- Direction -----
 

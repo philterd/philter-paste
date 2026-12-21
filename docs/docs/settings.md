@@ -64,10 +64,27 @@ kept out, whatever this says. See [Privacy and the Clipboard](privacy.md).
 
 See [Placeholders and Sessions](sessions.md).
 
+## Work license
+
+Shows whether a work license is entered on this computer and, if so, the email it's for, its seats, and
+the date it runs through. Philter Paste is free for personal use and for trying it out; work use needs a
+subscription. Nothing is locked either way. From here you can:
+
+- **Say how you use Philter Paste**: **Personal use** or **Work**. Only work use without a license shows
+  the reminder bar in the main window.
+- **Enter your subscription**: type the email address you subscribed with, click **Send code**, then
+  enter the emailed code and click **Verify**.
+- **Import a license file...**, for a computer that's never online.
+- **Remove license**, once one is entered.
+- Open **Plans and pricing** or **Your account** (account.philterd.ai, where you can download a license
+  file) in your browser.
+
+See [Licensing & Support](licensing.md#entering-your-subscription).
+
 ## About
 
-Shows the version of Philter Paste you have and, for Microsoft Store copies, your license: bought, the
-days left in your free trial, or trial ended. It also has links to:
+Shows the version of Philter Paste you have and your license: licensed for work use and through when,
+personal use, or no work license. It also has links to:
 
 - **Help and documentation**: opens Philter Paste's help on philterd.ai in your browser. You can also
   press **F1** in the Philter Paste window, or choose **Help** from the notification-area icon's menu.

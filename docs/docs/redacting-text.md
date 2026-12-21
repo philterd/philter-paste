@@ -71,8 +71,9 @@ By default, the copied text is kept out of Windows clipboard history and cloud c
 - **Names are not being redacted**: the on-device name model is missing from your installation, so
   Philter Paste can't detect names. Reinstall Philter Paste to restore it, and check names yourself
   until then. Every other kind of information is still redacted.
-- **Free trial**: you are using the Microsoft Store free trial; the bar says how much of it is left, and
-  has a **Buy Philter Paste** button. See [Licensing & Support](licensing.md).
+- **Work use needs a subscription**: you said you use Philter Paste for work, and no subscription is
+  entered. Everything still works. Click **Enter subscription** to enter yours, or close the bar to hide
+  it until Philter Paste next starts. See [Licensing & Support](licensing.md#when-you-need-a-subscription).
 - **The text could not be redacted**, in place of the redacted text: something went wrong while
   redacting. Nothing has been copied. Try editing the text or pasting it again, and if it keeps happening,
   [contact support](licensing.md#getting-help).

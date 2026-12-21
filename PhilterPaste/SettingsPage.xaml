@@ -177,6 +177,126 @@
                 </Grid>
             </Border>
 
+            <!--  Work license  -->
+            <Border
+                x:Name="WorkLicenseCard"
+                Padding="18,16"
+                Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Work license" />
+                    <TextBlock
+                        x:Name="WorkLicenseStatus"
+                        IsTextSelectionEnabled="True"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="Free for personal use and for trying it out. Work use needs a Philterd plan or a Philter Paste subscription."
+                        TextWrapping="Wrap" />
+
+                    <!--  Personal or work use, for the reminder. Hidden once licensed.  -->
+                    <Grid x:Name="UsageRow" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            x:Name="UsageLabel"
+                            VerticalAlignment="Center"
+                            Text="I use Philter Paste for" />
+                        <ComboBox
+                            x:Name="UsageBox"
+                            Grid.Column="1"
+                            MinWidth="200"
+                            AutomationProperties.LabeledBy="{x:Bind UsageLabel}"
+                            SelectionChanged="UsageBox_SelectionChanged">
+                            <ComboBoxItem Content="Personal use" Tag="Personal" />
+                            <ComboBoxItem Content="Work" Tag="Work" />
+                        </ComboBox>
+                    </Grid>
+
+                    <!--  Entering a subscription: an emailed code, no license key. Hidden once licensed.  -->
+                    <StackPanel x:Name="EnterPanel" Spacing="8">
+                        <TextBlock
+                            x:Name="EmailLabel"
+                            Text="Enter the email address you subscribed with, and Philter Paste emails it a code."
+                            TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBox
+                                x:Name="EmailBox"
+                                Width="300"
+                                AutomationProperties.LabeledBy="{x:Bind EmailLabel}"
+                                InputScope="EmailSmtpAddress"
+                                KeyDown="EmailBox_KeyDown"
+                                PlaceholderText="Email address" />
+                            <Button
+                                x:Name="SendCodeButton"
+                                Click="SendCodeButton_Click"
+                                Content="Send code" />
+                        </StackPanel>
+                        <StackPanel
+                            x:Name="CodePanel"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            Visibility="Collapsed">
+                            <TextBox
+                                x:Name="CodeBox"
+                                Width="180"
+                                AutomationProperties.Name="Code from the email"
+                                InputScope="Number"
+                                KeyDown="CodeBox_KeyDown"
+                                PlaceholderText="Code from the email" />
+                            <Button
+                                x:Name="VerifyButton"
+                                Click="VerifyButton_Click"
+                                Content="Verify"
+                                Style="{StaticResource AccentButtonStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ProgressRing
+                            x:Name="LicenseBusyRing"
+                            Width="16"
+                            Height="16"
+                            IsActive="False"
+                            Visibility="Collapsed" />
+                        <TextBlock
+                            x:Name="ActivationStatus"
+                            MaxWidth="760"
+                            AutomationProperties.LiveSetting="Polite"
+                            IsTextSelectionEnabled="True"
+                            TextWrapping="Wrap"
+                            Visibility="Collapsed" />
+                    </StackPanel>
+
+                    <StackPanel Margin="-12,0,0,0" Orientation="Horizontal">
+                        <HyperlinkButton
+                            x:Name="ImportLink"
+                            Click="ImportLink_Click"
+                            Content="Import a license file..."
+                            ToolTipService.ToolTip="For a computer that's never online: download the file from your account on another computer" />
+                        <HyperlinkButton
+                            x:Name="RemoveLink"
+                            Click="RemoveLink_Click"
+                            Content="Remove license"
+                            Visibility="Collapsed" />
+                        <HyperlinkButton Click="PricingLink_Click" ToolTipService.ToolTip="Opens philterd.ai in your browser">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="Plans and pricing" />
+                                <FontIcon FontSize="12" Glyph="&#xE8A7;" />
+                            </StackPanel>
+                        </HyperlinkButton>
+                        <HyperlinkButton Click="AccountLink_Click" ToolTipService.ToolTip="Your subscription and license file, on account.philterd.ai">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="Your account" />
+                                <FontIcon FontSize="12" Glyph="&#xE8A7;" />
+                            </StackPanel>
+                        </HyperlinkButton>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!--  About  -->
             <Border
                 x:Name="AboutCard"
@@ -207,10 +327,10 @@
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Style="{StaticResource CaptionTextBlockStyle}" />
                             <TextBlock
-                                x:Name="StoreLicenseText"
+                                x:Name="AboutLicenseText"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Style="{StaticResource CaptionTextBlockStyle}"
-                                Visibility="Collapsed" />
+                                TextWrapping="Wrap" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Margin="-12,0,0,0">
