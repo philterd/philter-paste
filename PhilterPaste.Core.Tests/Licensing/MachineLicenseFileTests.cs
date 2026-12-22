@@ -396,31 +396,39 @@ public sealed class MachineLicenseFileTests : IDisposable
     }
 
     // The account site downloads the file as philter-paste-license.txt: it works in the default folder
-    // without being renamed, but license.txt, the documented name, wins if both are there.
+    // without being renamed. With both names there, the license that runs longer wins, so a renewal dropped
+    // in as downloaded isn't hidden by last year's file renamed to license.txt. Null means no file.
     [Theory]
-    [InlineData(false, false, "license.txt")]
-    [InlineData(true, false, "license.txt")]
-    [InlineData(false, true, "philter-paste-license.txt")]
-    [InlineData(true, true, "license.txt")]
-    public void FindDefaultPath_AcceptsTheDownloadedName(bool named, bool downloaded, string expected)
+    [InlineData(null, null, "license.txt")]
+    [InlineData("2027-11-15", null, "license.txt")]
+    [InlineData(null, "2027-11-15", "philter-paste-license.txt")]
+    [InlineData("2027-11-15", "2027-11-15", "license.txt")]
+    [InlineData("2026-11-15", "2027-11-15", "philter-paste-license.txt")]
+    [InlineData("2027-11-15", "2026-11-15", "license.txt")]
+    [InlineData("not a license", "2027-11-15", "philter-paste-license.txt")]
+    [InlineData("2027-11-15", "not a license", "license.txt")]
+    [InlineData("not a license", "not a license", "license.txt")]
+    public void FindDefaultPath_AcceptsTheDownloadedName_AndPrefersTheLongerLicense(string? named, string? downloaded, string expected)
     {
         string folder = Path.Combine(Path.GetTempPath(), $"philter-paste-{Guid.NewGuid():N}");
         Directory.CreateDirectory(folder);
         try
         {
-            if (named)
-            {
-                File.WriteAllText(Path.Combine(folder, MachineLicenseFile.DefaultName), TestLicenses.Valid);
-            }
-            if (downloaded)
-            {
-                File.WriteAllText(Path.Combine(folder, MachineLicenseFile.DownloadedName), TestLicenses.Valid);
-            }
-            Assert.Equal(Path.Combine(folder, expected), MachineLicenseFile.FindDefaultPath(folder));
+            Write(MachineLicenseFile.DefaultName, named);
+            Write(MachineLicenseFile.DownloadedName, downloaded);
+            Assert.Equal(Path.Combine(folder, expected), MachineLicenseFile.FindDefaultPath(folder, TestLicenses.Keys));
         }
         finally
         {
             Directory.Delete(folder, recursive: true);
+        }
+
+        void Write(string name, string? expires)
+        {
+            if (expires is not null)
+            {
+                File.WriteAllText(Path.Combine(folder, name), expires == "not a license" ? expires : TestLicenses.Make(expires: expires));
+            }
         }
     }
 

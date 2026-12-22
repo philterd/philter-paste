@@ -43,7 +43,7 @@ namespace PhilterPaste.Services
             {
                 // The policy path wins; otherwise license.txt, or the file as downloaded, in %ProgramData%.
                 var policy = MachineLicenseFile.ReadPolicyValue();
-                var path = MachineLicenseFile.ResolvePath(policy, MachineLicenseFile.FindDefaultPath(MachineLicenseFile.DefaultFolder));
+                var path = MachineLicenseFile.ResolvePath(policy, MachineLicenseFile.FindDefaultPath(MachineLicenseFile.DefaultFolder, _license.Keys));
                 MachineLicenseFile.ImportAtStartup(_license, path, MachineLicenseFile.ReadTimeout, DateTime.UtcNow);
             }
             catch (Exception)

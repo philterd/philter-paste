@@ -26,8 +26,10 @@ they sign in, their settings go back to the defaults, and a work license entered
 
 ## Which copy to install
 
-Philterd's copies for businesses come as an installer package (`.msix`) or a zip file. See
-[Getting Started](getting-started.md#from-philterd-businesses).
+Philterd's copies for businesses come as an App Installer link, an installer package (`.msix`), or a zip
+file. See [Getting Started](getting-started.md#from-philterd-businesses). The App Installer link installs
+Philter Paste for each user separately and keeps it up to date, so it suits persistent desktops better
+than shared images; on a shared image, use one of these:
 
 - **The zip file** is the simplest choice on a shared image. Extract it to a folder on the image, such as
   `C:\Program Files\Philter Paste`. The folder can be read-only: Philter Paste saves nothing there, only

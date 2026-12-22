@@ -58,14 +58,26 @@ public static class MachineLicenseFile
     public static string DefaultPath => Path.Combine(DefaultFolder, DefaultName);
 
     /// <summary>
-    /// The license file in <paramref name="folder"/>: <see cref="DefaultName"/> if it's there, else
-    /// <see cref="DownloadedName"/> if that is, else <see cref="DefaultName"/> (which then reads as no file).
+    /// The license file in <paramref name="folder"/>: whichever of <see cref="DefaultName"/> and
+    /// <see cref="DownloadedName"/> is there. If both are, the one whose license runs longer, so a renewal
+    /// dropped in as downloaded isn't hidden by an older file renamed to license.txt; on a tie, or if neither
+    /// is a valid license, <see cref="DefaultName"/>. With neither there, <see cref="DefaultName"/> (no file).
     /// </summary>
-    public static string FindDefaultPath(string folder)
+    public static string FindDefaultPath(string folder, IReadOnlyDictionary<string, string> keys)
     {
         string named = Path.Combine(folder, DefaultName);
         string downloaded = Path.Combine(folder, DownloadedName);
-        return !File.Exists(named) && File.Exists(downloaded) ? downloaded : named;
+        if (!File.Exists(downloaded))
+        {
+            return named;
+        }
+        if (!File.Exists(named))
+        {
+            return downloaded;
+        }
+        DateTime? namedExpires = LicenseToken.Verify(LicenseActivation.ReadLicenseFile(named), keys)?.Expires;
+        DateTime? downloadedExpires = LicenseToken.Verify(LicenseActivation.ReadLicenseFile(downloaded), keys)?.Expires;
+        return downloadedExpires is { } d && (namedExpires is not { } n || d > n) ? downloaded : named;
     }
 
     /// <summary>The policy path (quotes trimmed, environment variables expanded) if set, else the default.</summary>
