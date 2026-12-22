@@ -79,6 +79,10 @@ subscription. Nothing is locked either way. From here you can:
 - Open **Plans and pricing** or **Your account** (account.philterd.ai, where you can download a license
   file) in your browser.
 
+If your IT department set a [managed license](licensing.md#licensing-a-managed-deployment) for everyone
+on the computer, this section shows the subscription's email and seats and says it was set by your IT
+department, with nothing to enter, import, or remove.
+
 See [Licensing & Support](licensing.md#entering-your-subscription).
 
 ## About

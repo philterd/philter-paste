@@ -201,18 +201,16 @@ public sealed class MachineLicenseFileTests : IDisposable
         Assert.Equal("jane@example.com", _license.Current(later)?.Email);
     }
 
-    // A file kept back for the user's own license, which is later removed after the file's license has ended:
-    // the file is stored for renewal, and handled, so it isn't looked at again.
     [Fact]
-    public void AKeptFile_ThatHasSinceEnded_IsStoredForRenewal()
+    public void AKeptFile_ThatHasSinceExpired_IsNotImported()
     {
         _license.Accept(TestLicenses.Make(email: "own@example.com", expires: "2028-01-01"), Now);
         string path = LicenseFile(TestLicenses.Valid); // expires 2027-11-15, grace to 2027-12-15
         ImportFile(path);
         _license.Remove();
         DateTime later = new(2027, 12, 20, 0, 0, 0, DateTimeKind.Utc);
-        Assert.Equal(MachineLicenseImport.StoredForRenewal, ImportFile(path, later));
-        Assert.Equal("jane@example.com", _license.Stored()?.Email);
+        Assert.Equal(MachineLicenseImport.Expired, ImportFile(path, later));
+        Assert.Null(_license.Stored());
         Assert.Equal(MachineLicenseImport.AlreadyHandled, ImportFile(path, later));
     }
 
@@ -311,80 +309,11 @@ public sealed class MachineLicenseFileTests : IDisposable
         Assert.Null(_store.Get());
     }
 
-    // --- A file whose license has ended ---
-    // The account site renews an ended license while its subscription is paid, so an ended file is stored and
-    // renewed online rather than refused: an admin needn't replace the file every billing period.
-
-    private static readonly string EndedFile = TestLicenses.Make(expires: "2026-01-01"); // grace ended 2026-01-31
-
     [Fact]
-    public void AnEndedFile_IsStoredForRenewal_NotCurrent_AndDueAtOnce()
+    public void AnExpiredFile_IsIgnored()
     {
-        Assert.Equal(MachineLicenseImport.StoredForRenewal, ImportFile(LicenseFile(EndedFile)));
-        Assert.Equal("jane@example.com", _license.Stored()?.Email);
-        Assert.Null(_license.Current(Now));
-        Assert.True(_license.IsRefreshDue(Now));
-    }
-
-    [Fact]
-    public async Task AnEndedFile_WhoseSubscriptionIsPaid_RenewsToACurrentLicense()
-    {
-        string path = LicenseFile(EndedFile);
-        ImportFile(path);
-        string renewed = TestLicenses.Make(expires: "2027-01-01");
-        Assert.Equal(LicenseOutcome.Licensed,
-            await _license.RefreshIfDueAsync(TestLicenses.Client(Stub.Json(HttpStatusCode.OK, $"{{\"licensed\":true,\"token\":\"{renewed}\"}}")), Now));
-        Assert.Equal(new DateTime(2027, 1, 1), _license.Current(Now)?.Expires);
-        Assert.Equal(MachineLicenseImport.AlreadyHandled, ImportFile(path));
-    }
-
-    // Not paid: the renewal removes it, and the same file isn't stored again, so it isn't renewed at every start.
-    [Fact]
-    public async Task AnEndedFile_WhoseSubscriptionIsNotPaid_IsRemoved_AndNotRetried()
-    {
-        string path = LicenseFile(EndedFile);
-        ImportFile(path);
-        Assert.Equal(LicenseOutcome.NotLicensed,
-            await _license.RefreshIfDueAsync(TestLicenses.Client(Stub.Json(HttpStatusCode.OK, "{\"licensed\":false}")), Now));
-        Assert.Null(_license.Stored());
-        Assert.Equal(MachineLicenseImport.AlreadyHandled, ImportFile(path));
-        Assert.Null(_license.Stored());
-    }
-
-    // Offline: the ended license stays stored, to be renewed when the computer is next online.
-    [Fact]
-    public async Task AnEndedFile_Offline_StaysStored_ForTheNextTry()
-    {
-        ImportFile(LicenseFile(EndedFile));
-        Assert.Equal(LicenseOutcome.Unavailable,
-            await _license.RefreshIfDueAsync(TestLicenses.Client(Stub.Throws(new HttpRequestException("offline"))), Now));
-        Assert.NotNull(_license.Stored());
-        Assert.True(_license.IsRefreshDue(Now.AddHours(1)));
-    }
-
-    [Fact]
-    public void AnEndedFile_DoesNotReplace_TheUsersOwnLicense()
-    {
-        _license.Accept(TestLicenses.Make(email: "own@example.com", expires: "2027-06-01"), Now);
-        Assert.Equal(MachineLicenseImport.KeptExisting, ImportFile(LicenseFile(EndedFile)));
-        Assert.Equal("own@example.com", _license.Current(Now)?.Email);
-    }
-
-    // Both ended: the one that ran longer is kept, and renewed the same way.
-    [Fact]
-    public void AnEndedFile_DoesNotReplace_TheUsersOwnLongerEndedLicense()
-    {
-        _license.Accept(TestLicenses.Make(email: "own@example.com", expires: "2026-03-01"), Now);
-        Assert.Equal(MachineLicenseImport.KeptExisting, ImportFile(LicenseFile(EndedFile)));
-        Assert.Equal("own@example.com", _license.Stored()?.Email);
-    }
-
-    [Fact]
-    public void AnEndedFile_Replaces_TheUsersOwnShorterEndedLicense()
-    {
-        _license.Accept(TestLicenses.Make(email: "own@example.com", expires: "2025-06-01"), Now);
-        Assert.Equal(MachineLicenseImport.StoredForRenewal, ImportFile(LicenseFile(EndedFile)));
-        Assert.Equal("jane@example.com", _license.Stored()?.Email);
+        Assert.Equal(MachineLicenseImport.Expired, ImportFile(LicenseFile(TestLicenses.Make(expires: "2026-01-01"))));
+        Assert.Null(_store.Get());
     }
 
     [Fact]

@@ -3,21 +3,56 @@
 Philter Paste runs separately in each user's session, and keeps everything it saves in that user's
 profile. It never writes anywhere machine-wide, and never writes to the folder it's installed in. That
 makes it a good fit for Citrix Virtual Apps and Desktops, Azure Virtual Desktop, Remote Desktop Services,
-and other shared or non-persistent desktops. This page covers what to keep in users' profiles, which copy
-to install, licensing, and how the clipboard behaves.
+and other shared or non-persistent desktops. This page covers licensing, what to keep in users' profiles,
+which copy to install, and how the clipboard behaves.
+
+## Licensing
+
+On shared desktops, license Philter Paste for everyone with one registry value on the session hosts: the
+machines where users' sessions, and Philter Paste, run. Users' own devices don't need it.
+
+1. Sign in at [account.philterd.ai](https://account.philterd.ai) and download the **Philter Paste**
+   license file. It's a single line of text.
+2. On the session hosts, set this machine policy value to the file's text:
+
+    ```
+    HKEY_LOCAL_MACHINE\SOFTWARE\Policies\PhilterPaste
+        License  (String) = <the text of philter-paste-license.txt>
+    ```
+
+    Set it in the golden image, or with a computer Group Policy (*Computer Configuration → Preferences →
+    Windows Settings → Registry*) or Citrix WEM targeting the session hosts. Group Policy is reapplied at
+    every start, so it survives non-persistent hosts being reset, and is easy to change later.
+
+That's all. Philter Paste reads it each time it starts, and while it holds a genuine Philter Paste
+license:
+
+- **Everyone on the host is licensed for work use**, with nothing kept in their profiles.
+- **Users aren't asked to agree to the license agreement**, or whether they use Philter Paste for personal
+  use or work: your organization accepted the agreement when it subscribed.
+- **Nothing is renewed, and Philter Paste never contacts account.philterd.ai**, so hosts need no internet
+  access for it. The license's end date isn't checked: it keeps working for as long as the value is set.
+- **Settings → Work license** shows the subscription's email and seats, and says it was set by your IT
+  department. Users can't remove or replace it.
+
+Use it only on hosts used by people your subscription covers, and remove it if your subscription ends.
+Philter Paste doesn't count seats or check whether the subscription is still paid. A value that isn't a
+genuine Philter Paste license is ignored, and Philter Paste behaves as if it weren't set. Changes take
+effect the next time Philter Paste starts. See
+[Licensing a managed deployment](licensing.md#licensing-a-managed-deployment).
 
 ## What to keep in each user's profile
 
 | What | Where |
 |---|---|
-| Settings, the license agreement and personal-or-work answer, and the work license | `%AppData%\Philterd\PhilterPaste` |
-| The same files, for the installer package (MSIX) | `%LocalAppData%\Packages\Philterd.PhilterPaste_*` |
+| Settings (filters, preset, hotkey) | `%AppData%\Philterd\PhilterPaste` |
+| The same, for the installer package (MSIX) | `%LocalAppData%\Packages\Philterd.PhilterPaste_*` |
 | Start at sign-in (zip copy) | The `PhilterPaste` value under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` |
 
-None of these contains any text the user redacted: that is only ever in memory. If they aren't kept
-between sessions, nothing breaks, but each user is asked to agree to the license agreement every time
-they sign in, their settings go back to the defaults, and a work license entered by hand is lost (a
-[machine-wide license file](#licensing) is imported again each time).
+None of these contains any text the user redacted: that is only ever in memory. With the
+[License value](#licensing) set, licensing needs nothing from the profile. If these aren't kept between
+sessions, nothing breaks, but users' settings go back to the defaults each time they sign in. (Without the
+License value, users would also be asked to agree to the license agreement at every sign-in.)
 
 - **FSLogix profile containers** keep the whole profile, so there's nothing to configure.
 - **Citrix Profile Management** and other folder-based profile tools: make sure
@@ -41,24 +76,6 @@ than shared images; on a shared image, use one of these:
 
 Each user's session runs its own copy of Philter Paste, including its on-device name model, so allow for
 that in each host's memory when sizing it.
-
-## Licensing
-
-To license everyone at once, put the Philter Paste license file from
-[account.philterd.ai](https://account.philterd.ai) in the image, in
-`%ProgramData%\Philterd\PhilterPaste\`. It downloads as `philter-paste-license.txt`, which works as it
-is, or you can rename it to `license.txt`. Or set the `LicenseFile` machine policy value to a
-copy on a network share. Philter Paste only reads it, and imports it into each user's profile when it
-starts, so users are never asked whether they use it for personal use or work. See
-[Licensing many computers at once](licensing.md#licensing-many-computers-at-once).
-
-About once a month, Philter Paste checks a license with `https://account.philterd.ai` to pick up
-renewals. You don't need to replace the file when the subscription renews: once the file's license has
-ended, each session renews it online when Philter Paste starts, for as long as the subscription is paid.
-On profiles that aren't kept between sessions, that means a renewal at each sign-in, so allow HTTPS to
-`account.philterd.ai` from your hosts. If they can't reach it, the license still works until the date it
-runs through, plus 30 days; replace the file with a new one before then. Redaction itself never uses the
-network. See [Network use](licensing.md#network-use).
 
 ## The clipboard and the hotkey
 

@@ -29,7 +29,8 @@ agreement. If Philterd updates the agreement, Philter Paste asks again the next 
 read it at any time from **Settings → About → License agreement**.
 
 Your agreement is recorded for your Windows user account, so each person who uses Philter Paste on a
-shared PC agrees for themselves.
+shared PC agrees for themselves. The exception is a [managed deployment](#licensing-a-managed-deployment),
+where your organization accepted the agreement when it subscribed, so users aren't asked.
 
 ## When you need a subscription
 
@@ -58,7 +59,9 @@ your answer at any time in **Settings → Work license**.
 - **You get one in one of three ways:** by [entering your subscription](#entering-your-subscription)
   with an emailed code, by importing a license file downloaded from
   [account.philterd.ai](https://account.philterd.ai), or from a file your IT department
-  [placed for everyone on the computer](#licensing-many-computers-at-once).
+  [placed for everyone on the computer](#licensing-many-computers-at-once). On Citrix and other shared
+  desktops, IT can instead [set one license for everyone](#licensing-a-managed-deployment), which works
+  differently: see that section.
 - **It's kept for your Windows user account**, in `%AppData%\Philterd\PhilterPaste`, so each person on
   a shared PC has their own. See [Citrix and Virtual Desktops](virtual-desktops.md) for roaming profiles.
 - **It renews itself.** About once a month while your computer is online, Philter Paste sends the
@@ -119,21 +122,49 @@ behaves like a license entered by hand, including the monthly check. A few detai
         LicenseFile  (String) = \\server\share\philter-paste-license.txt
     ```
 
-- **You don't need to replace the file when your subscription renews**, as long as computers can reach
-  account.philterd.ai. A file whose license has ended is renewed online when Philter Paste starts, for as
-  long as the subscription is paid, so the same file keeps working, even for people who start using
-  Philter Paste later. On computers that are never online, replace the file with a new one before each
-  license runs out (its end date, plus 30 days).
 - **Each file is imported once per user.** If a license from the file is later removed (for example, it
-  was refunded and the monthly check removes it), the same file isn't imported again; a different file is.
+  was refunded and the monthly check removes it), the same file isn't imported again. To roll out a
+  renewal, replace the file with the new one; a different file is imported.
 - **A user's own license is kept** if it runs at least as long as the file's. One that ends sooner is
   replaced, and if a kept license is later removed, the file's license takes over.
-- **Problems never stop Philter Paste from starting.** A missing, empty, or invalid file is skipped, an
-  unreachable network path is given up on after a few seconds, and so is renewing a license that has
-  ended if account.philterd.ai doesn't answer quickly (Philter Paste keeps trying every hour).
+- **Problems never stop Philter Paste from starting.** A missing, empty, invalid, or expired file is
+  skipped, and an unreachable network path is given up on after a few seconds.
 
 As with a license entered by hand, seats aren't counted or enforced: deploy the file only to computers
 used by people your subscription covers.
+
+## Licensing a managed deployment
+
+On Citrix, Azure Virtual Desktop, Remote Desktop Services, and other shared or managed desktops, IT can
+license Philter Paste for everyone on a computer with one registry value, instead of a license file. Set
+this machine policy value to the text of the Philter Paste license file from
+**[account.philterd.ai](https://account.philterd.ai)** (it's a single line):
+
+```
+HKEY_LOCAL_MACHINE\SOFTWARE\Policies\PhilterPaste
+    License  (String) = <the text of philter-paste-license.txt>
+```
+
+On Citrix and similar desktops, set it on the session hosts, where Philter Paste runs, usually with Group
+Policy, Citrix WEM, or in the golden image. See [Citrix and Virtual Desktops](virtual-desktops.md#licensing).
+
+While it holds a genuine Philter Paste license:
+
+- **Everyone on the computer is licensed for work use.** Nothing is kept in users' profiles, so it works
+  with profiles that are reset at every sign-in.
+- **Users aren't asked to agree to the license agreement**, or whether they use Philter Paste for personal
+  use or work. Your organization accepted the agreement when it subscribed.
+- **Nothing is renewed, and Philter Paste never contacts account.philterd.ai.** The license's end date
+  isn't checked: it keeps working for as long as the value is set.
+- **Settings → Work license** shows the subscription's email and seats, and that it was set by your IT
+  department. Users can't remove or replace it, and a license file or a license a user entered is ignored
+  while it's set.
+
+Because nothing is checked online, it's up to you to set it only on computers used by people your
+subscription covers, and to remove it if your subscription ends. Only administrators can set it: the same
+value under `HKEY_CURRENT_USER` is ignored. A value that isn't a genuine Philter Paste license is ignored
+too, and Philter Paste behaves as if it weren't set. Philter Paste reads it when it starts, so a change
+takes effect the next time it starts.
 
 ## Network use
 
@@ -143,9 +174,8 @@ license, over HTTPS:
 - **While you enter a subscription**, it sends the email address, and then the emailed code, to
   `https://account.philterd.ai/api/paste/license/`.
 - **About once a month while online**, on computers where a license has been entered or imported, it
-  sends the signed license to the same address to pick up renewals. It does the same when Philter Paste
-  starts if the license has ended, such as a [license file](#licensing-many-computers-at-once) whose
-  subscription has since renewed. A computer with no license never contacts it.
+  sends the signed license to the same address to pick up renewals. A computer with no license never
+  contacts it, and neither does a [managed deployment](#licensing-a-managed-deployment).
 
 The requests' User-Agent header is `PhilterPaste/<version>`. No text you redact, and nothing about what
 you redact, is ever sent. The account site keeps a log of these license events, with the IP address and

@@ -56,7 +56,8 @@ Agreement**:
 If you chose **Work use, and I have a subscription**, Settings opens at **Work license** next, so you can
 [enter it](licensing.md#entering-your-subscription). Philter Paste does nothing at all, not even the
 hotkey, until you have agreed. If Philterd updates the agreement, Philter Paste asks again the next time
-it starts. See [Licensing & Support](licensing.md#the-license-agreement).
+it starts. See [Licensing & Support](licensing.md#the-license-agreement). (If your IT department set a
+[managed license](licensing.md#licensing-a-managed-deployment), you won't see this window.)
 
 ![The license agreement window, with a Read the agreement in your browser button, the personal or work use choices, and I Disagree and I Agree buttons](img/license-agreement.png)
 

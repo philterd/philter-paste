@@ -8,7 +8,8 @@ namespace PhilterPaste.Services
     /// they use Philter Paste, and the monthly refresh. Nothing is ever locked: without a license, someone
     /// who said they use it for work is only reminded that work use needs a subscription.
     /// Philter Paste contacts account.philterd.ai only on computers where someone has entered a license
-    /// (to refresh it about monthly), or while someone is entering one.
+    /// (to refresh it about monthly), or while someone is entering one; never with a managed license
+    /// (<see cref="ManagedLicense"/>), which an administrator sets for everyone on the computer.
     /// </summary>
     internal sealed class WorkLicenseService
     {
@@ -19,8 +20,17 @@ namespace PhilterPaste.Services
         /// <summary>Raised on the UI thread when the license or the usage answer changes.</summary>
         public event EventHandler? Changed;
 
-        /// <summary>The current license (through its expiry plus grace), or null.</summary>
-        public LicenseInfo? Current => _license.Current(DateTime.UtcNow);
+        /// <summary>
+        /// The license an administrator set for everyone on this computer in the machine policy, if genuine
+        /// (see <see cref="ManagedLicense"/>); read once, at startup. While set, it's the license: users aren't
+        /// asked to agree or about personal or work use, and nothing is imported, entered or renewed.
+        /// </summary>
+        public LicenseInfo? Managed { get; } = ManagedLicense.Read(ManagedLicense.ReadPolicyValue(), LicenseToken.ProductionKeys);
+
+        public bool IsManaged => Managed is not null;
+
+        /// <summary>The current license: the managed one, else the user's own (through its expiry plus grace), or null.</summary>
+        public LicenseInfo? Current => Managed ?? _license.Current(DateTime.UtcNow);
 
         public bool IsLicensed => Current is not null;
 
@@ -33,39 +43,18 @@ namespace PhilterPaste.Services
         /// <summary>The steps for entering a license, for Settings. Each holds its own pending code request.</summary>
         public LicenseActivation CreateActivation() => new(_license, _client, () => DateTime.UtcNow);
 
-        /// <summary>How long startup waits to renew a license that has ended before going on without it.</summary>
-        private static readonly TimeSpan StartupRenewalTimeout = TimeSpan.FromSeconds(3);
-
-        /// <summary>
-        /// The account site's rate-limit window. After it answers "too many requests", renewals wait this long,
-        /// so a busy farm of sessions doesn't ask again straight away and make the crowd worse.
-        /// </summary>
-        private static readonly TimeSpan RateLimitedBackoff = TimeSpan.FromMinutes(15);
-
-        // Startup's renewal finishes (or times out) before Start's begins, so these never overlap.
-        private DateTime _noRenewalUntilUtc = DateTime.MinValue;
-
         /// <summary>
         /// Imports the license file an administrator placed for every user of this computer, if there is a
         /// new one. Off the UI thread, since the file may be on a share that doesn't answer for a few seconds.
-        /// If that stored a file whose license has ended, it's renewed now, waiting a few seconds at most, so a
-        /// paid-up user starts licensed and isn't asked about personal or work use. Only then: any other license
-        /// that has ended is renewed in the background, so startup never waits on the network for it.
         /// </summary>
-        public Task ImportMachineFileAsync() => Task.Run(async () =>
+        public Task ImportMachineFileAsync() => IsManaged ? Task.CompletedTask : Task.Run(() =>
         {
             try
             {
                 // The policy path wins; otherwise license.txt, or the file as downloaded, in %ProgramData%.
                 var policy = MachineLicenseFile.ReadPolicyValue();
                 var path = MachineLicenseFile.ResolvePath(policy, MachineLicenseFile.FindDefaultPath(MachineLicenseFile.DefaultFolder, _license.Keys));
-                var result = MachineLicenseFile.ImportAtStartup(_license, path, MachineLicenseFile.ReadTimeout, DateTime.UtcNow);
-
-                if (result == MachineLicenseImport.StoredForRenewal)
-                {
-                    using var timeout = new CancellationTokenSource(StartupRenewalTimeout);
-                    await RenewAsync(timeout.Token);
-                }
+                MachineLicenseFile.ImportAtStartup(_license, path, MachineLicenseFile.ReadTimeout, DateTime.UtcNow);
             }
             catch (Exception)
             {
@@ -80,9 +69,15 @@ namespace PhilterPaste.Services
         /// </summary>
         public async Task RefreshIfDueAsync()
         {
+            if (IsManaged)
+            {
+                // A managed license is never renewed, and the user's own isn't needed while it's set.
+                return;
+            }
             try
             {
-                if (await RenewAsync(CancellationToken.None) is LicenseOutcome.Licensed or LicenseOutcome.NotLicensed or LicenseOutcome.InvalidToken)
+                var outcome = await _license.RefreshIfDueAsync(_client, DateTime.UtcNow);
+                if (outcome is LicenseOutcome.Licensed or LicenseOutcome.NotLicensed or LicenseOutcome.InvalidToken)
                 {
                     NotifyChanged();
                 }
@@ -91,25 +86,6 @@ namespace PhilterPaste.Services
             {
                 // The profile can't be written right now; the next check tries again.
             }
-        }
-
-        /// <summary>
-        /// Renews the stored license if it's due, unless the account site recently said "too many requests".
-        /// Null when nothing was sent.
-        /// </summary>
-        private async Task<LicenseOutcome?> RenewAsync(CancellationToken ct)
-        {
-            var now = DateTime.UtcNow;
-            if (now < _noRenewalUntilUtc)
-            {
-                return null;
-            }
-            var outcome = await _license.RefreshIfDueAsync(_client, now, ct);
-            if (outcome == LicenseOutcome.RateLimited)
-            {
-                _noRenewalUntilUtc = DateTime.UtcNow + RateLimitedBackoff;
-            }
-            return outcome;
         }
 
         /// <summary>Records personal or work use, keeping the agreement it was given with.</summary>

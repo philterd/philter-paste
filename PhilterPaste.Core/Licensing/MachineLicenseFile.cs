@@ -1,5 +1,6 @@
 // Copied from PhilterDesktop/MachineLicenseFile.cs. Differences: Philter Paste's path and policy key, the
-// downloaded file name also accepted in the default folder (FindDefaultPath), and
+// downloaded file name also accepted in the default folder (FindDefaultPath), ReadPolicyValue(name) for other
+// policy values (the managed License value, see ManagedLicense), and
 // no retry or logging helpers (Philter Paste looks for the file once per start and has no log). Carry
 // fixes between the two.
 
@@ -24,12 +25,7 @@ public enum MachineLicenseImport
 
     Invalid,
 
-    /// <summary>
-    /// The file's license has ended (past its expiry and grace), but it's genuine: it was stored so the app
-    /// renews it online. account.philterd.ai renews an ended license while its subscription is paid, so a
-    /// file needn't be replaced every billing period; if it isn't paid, the renewal removes it.
-    /// </summary>
-    StoredForRenewal,
+    Expired,
 
     /// <summary>The user's own current license runs at least as long.</summary>
     KeptExisting,
@@ -94,12 +90,24 @@ public static class MachineLicenseFile
 
     /// <summary>The machine policy value only; a per-user (HKCU) value is deliberately ignored.</summary>
     [SupportedOSPlatform("windows")]
-    public static string? ReadPolicyValue()
+    public static string? ReadPolicyValue() => ReadPolicyValue(PolicyValueName);
+
+    /// <summary>
+    /// A string value under the machine policy key, or null. A multi-string value is joined, in case an
+    /// administrator pasted a value that wrapped onto several lines. A per-user (HKCU) value is deliberately ignored.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    public static string? ReadPolicyValue(string name)
     {
         try
         {
             using RegistryKey? key = Registry.LocalMachine.OpenSubKey(PolicyKeyPath, writable: false);
-            return key?.GetValue(PolicyValueName) as string;
+            return key?.GetValue(name) switch
+            {
+                string text => text,
+                string[] lines => string.Concat(lines),
+                _ => null,
+            };
         }
         catch
         {

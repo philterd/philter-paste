@@ -115,7 +115,11 @@ namespace PhilterPaste
             var license = service.Current;
             var licensed = license is not null;
 
-            WorkLicenseStatus.Text = license is not null
+            // A managed license is set by an administrator and has no end date that matters, so it's described
+            // without one and can't be removed here.
+            WorkLicenseStatus.Text = service.Managed is { } managed
+                ? ManagedLicense.Describe(managed)
+                : license is not null
                 ? LicenseActivation.Describe(license)
                 : service.Usage switch
                 {
@@ -123,14 +127,16 @@ namespace PhilterPaste
                     UsageKind.Personal => "You use Philter Paste for personal use: no license needed.",
                     _ => "No work license is entered on this computer.",
                 };
-            AboutLicenseText.Text = license is not null
+            AboutLicenseText.Text = service.IsManaged
+                ? "Licensed for work use by your organization"
+                : license is not null
                 ? $"Licensed for work use through {license.Expires.ToString("MMMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)}"
                 : service.Usage == UsageKind.Personal ? "Personal use" : "No work license";
 
             UsageRow.Visibility = licensed ? Visibility.Collapsed : Visibility.Visible;
             EnterPanel.Visibility = licensed ? Visibility.Collapsed : Visibility.Visible;
             ImportLink.Visibility = licensed ? Visibility.Collapsed : Visibility.Visible;
-            RemoveLink.Visibility = licensed ? Visibility.Visible : Visibility.Collapsed;
+            RemoveLink.Visibility = licensed && !service.IsManaged ? Visibility.Visible : Visibility.Collapsed;
 
             _showingUsage = true;
             UsageBox.SelectedIndex = service.Usage switch

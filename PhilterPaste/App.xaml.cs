@@ -76,9 +76,12 @@ namespace PhilterPaste
             License = new WorkLicenseService();
             await License.ImportMachineFileAsync();
 
-            // Nothing runs, not even the hotkey or tray icon, until this user has agreed to the current terms.
+            // Nothing runs, not even the hotkey or tray icon, until this user has agreed to the current terms,
+            // unless an administrator set a managed license: the organization accepted them when it subscribed,
+            // and on Citrix and similar desktops, where profiles are often reset, users would otherwise be
+            // asked at every sign-in.
             var licenses = LicenseAcceptanceStore.Default;
-            if (licenses.HasAccepted(AppInfo.LicenseVersion))
+            if (License.IsManaged || licenses.HasAccepted(AppInfo.LicenseVersion))
             {
                 Start(showWindow: _showWhenStarted);
                 return;
