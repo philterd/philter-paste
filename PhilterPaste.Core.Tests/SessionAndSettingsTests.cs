@@ -75,6 +75,44 @@ public class SessionAndSettingsTests
         }
     }
 
+    // Settings moved from local to roaming app data: the old file is used until settings are saved in the new place.
+    [Fact]
+    public void LegacySettingsAreReadUntilSavedInTheNewPlace()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"philter-paste-{Guid.NewGuid():N}");
+        var legacy = Path.Combine(dir, "local", "settings.json");
+        var roaming = Path.Combine(dir, "roaming", "settings.json");
+        try
+        {
+            var old = new AppSettings { SessionClear = SessionClearMode.OnExit };
+            new SettingsStore(legacy).Save(old);
+
+            var store = new SettingsStore(roaming, legacy);
+            var loaded = store.Load();
+            Assert.Equal(SessionClearMode.OnExit, loaded.SessionClear);
+
+            loaded.KeepRedactedOutOfHistory = false;
+            store.Save(loaded);
+            Assert.True(File.Exists(roaming));
+
+            // From now on the new file wins, even though the old one is still there.
+            var reloaded = new SettingsStore(roaming, legacy).Load();
+            Assert.Equal(SessionClearMode.OnExit, reloaded.SessionClear);
+            Assert.False(reloaded.KeepRedactedOutOfHistory);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void NoSettingsFileAnywhereGivesDefaults()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"philter-paste-{Guid.NewGuid():N}");
+        Assert.Equal("Healthcare", new SettingsStore(Path.Combine(dir, "a.json"), Path.Combine(dir, "b.json")).Load().PresetName);
+    }
+
     [Fact]
     public void DamagedSettingsFileGivesDefaults()
     {

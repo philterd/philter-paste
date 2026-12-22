@@ -83,4 +83,5 @@ finance and HR teams writing up cases, and individuals asking for help with thei
 - **[Getting Started](getting-started.md)**: install Philter Paste and redact your first text.
 - **[Redacting Text](redacting-text.md)**: the main window, in detail.
 - **[Supported Filters](supported-filters.md)**: what Philter Paste finds, and how.
+- **[Citrix and Virtual Desktops](virtual-desktops.md)**: profiles, licensing, and the clipboard on shared desktops.
 - **[Licensing & Support](licensing.md)**: when you need a subscription, entering it, and getting help.

@@ -117,6 +117,6 @@ To have Philter Paste start whenever you sign in to Windows, turn on **Start at 
 
 Uninstalling removes the app and its settings. Philter Paste never stores the text you redact, so there
 is nothing else to clean up. If you used the zip file, exit Philter Paste and delete the folder you
-extracted. To remove its settings too, delete `%LocalAppData%\Philterd\PhilterPaste` (your settings)
-and `%AppData%\Philterd\PhilterPaste` (the record that you agreed to the license, and your work license
-if you entered one).
+extracted. To remove its settings too, delete `%AppData%\Philterd\PhilterPaste`, which holds your
+settings, the record that you agreed to the license, and your work license if you entered one. Earlier
+versions kept settings in `%LocalAppData%\Philterd\PhilterPaste`; delete that too if it's there.

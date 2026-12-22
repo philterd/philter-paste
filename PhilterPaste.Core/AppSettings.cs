@@ -106,26 +106,36 @@ public sealed class SettingsStore
         Converters = { new JsonStringEnumConverter() },
     };
 
-    public SettingsStore(string path)
+    /// <param name="path">Where settings are read and saved.</param>
+    /// <param name="legacyPath">An older location, read only while <paramref name="path"/> doesn't exist yet.</param>
+    public SettingsStore(string path, string? legacyPath = null)
     {
         Path = path;
+        LegacyPath = legacyPath;
     }
 
-    /// <summary>The settings file under the user's local app data folder.</summary>
-    public static SettingsStore Default { get; } = new(System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Philterd", "PhilterPaste", "settings.json"));
+    /// <summary>
+    /// The settings file in the user's roaming app data folder, next to the license agreement and work license,
+    /// so roaming profiles (Citrix and other VDI) keep all of Philter Paste's choices together. Earlier versions
+    /// kept it in local app data; that file is still read until settings are first saved here.
+    /// </summary>
+    public static SettingsStore Default { get; } = new(
+        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Philterd", "PhilterPaste", "settings.json"),
+        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Philterd", "PhilterPaste", "settings.json"));
 
     public string Path { get; }
 
-    /// <summary>Reads the settings, or the defaults if the file is missing or unreadable.</summary>
+    public string? LegacyPath { get; }
+
+    /// <summary>Reads the settings (or, before the first save, the legacy file), or the defaults if missing or unreadable.</summary>
     public AppSettings Load()
     {
         try
         {
-            if (File.Exists(Path))
+            var path = File.Exists(Path) ? Path : LegacyPath is not null && File.Exists(LegacyPath) ? LegacyPath : null;
+            if (path is not null)
             {
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(Path), Options) ?? new AppSettings();
+                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Options) ?? new AppSettings();
             }
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
