@@ -24,7 +24,12 @@ public enum MachineLicenseImport
 
     Invalid,
 
-    Expired,
+    /// <summary>
+    /// The file's license has ended (past its expiry and grace), but it's genuine: it was stored so the app
+    /// renews it online. account.philterd.ai renews an ended license while its subscription is paid, so a
+    /// file needn't be replaced every billing period; if it isn't paid, the renewal removes it.
+    /// </summary>
+    StoredForRenewal,
 
     /// <summary>The user's own current license runs at least as long.</summary>
     KeptExisting,

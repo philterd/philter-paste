@@ -1,5 +1,6 @@
 // Copied from PhilterDesktop/WorkLicense.cs. Differences: it stores the token in a WorkLicenseStore (a JSON
-// file) instead of Desktop's LicenseRepository (its database). Carry fixes between the two.
+// file) instead of Desktop's LicenseRepository (its database), and a machine license file whose license has
+// ended is stored for online renewal (StoredForRenewal) instead of refused. Carry fixes between the two.
 
 using System.Security.Cryptography;
 using System.Text;
@@ -53,10 +54,11 @@ public sealed class WorkLicense
     public void Remove() => _store.Clear();
 
     /// <summary>
-    /// Imports the machine-wide license file's text if it verifies, is current, and runs longer than the
-    /// user's own current license. Each file is handled once (by hash), so a license the server later
-    /// removes isn't re-imported from the same file; a different file is. A file skipped for the user's
-    /// own longer license is looked at again, and imported if that license has since gone.
+    /// Imports the machine-wide license file's text if it verifies and runs longer than the user's own license.
+    /// A file whose license has ended is stored to be renewed online (see
+    /// <see cref="MachineLicenseImport.StoredForRenewal"/>), not refused. Each file is handled once (by hash),
+    /// so a license the server later removes isn't re-imported from the same file; a different file is. A
+    /// file skipped for the user's own longer license is looked at again, and imported if that license has since gone.
     /// </summary>
     public MachineLicenseImport ImportMachineFile(string? fileText, DateTime nowUtc)
     {
@@ -80,7 +82,12 @@ public sealed class WorkLicense
         }
         else if (!info.IsCurrent(nowUtc))
         {
-            result = MachineLicenseImport.Expired;
+            // Ended, but genuine: store it to be renewed online (it's due at once, being past its expiry)
+            // rather than refusing it, so the file works for as long as the subscription is paid. The
+            // user's own license is kept if it runs at least as long; it's renewed the same way.
+            result = Stored() is { } own && own.Expires.Date >= info.Expires.Date
+                ? MachineLicenseImport.KeptExisting
+                : Accept(text, nowUtc) is not null ? MachineLicenseImport.StoredForRenewal : MachineLicenseImport.Invalid;
         }
         else if (Current(nowUtc) is { } current && current.Expires.Date >= info.Expires.Date)
         {

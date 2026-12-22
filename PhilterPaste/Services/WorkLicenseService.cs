@@ -33,18 +33,39 @@ namespace PhilterPaste.Services
         /// <summary>The steps for entering a license, for Settings. Each holds its own pending code request.</summary>
         public LicenseActivation CreateActivation() => new(_license, _client, () => DateTime.UtcNow);
 
+        /// <summary>How long startup waits to renew a license that has ended before going on without it.</summary>
+        private static readonly TimeSpan StartupRenewalTimeout = TimeSpan.FromSeconds(3);
+
+        /// <summary>
+        /// The account site's rate-limit window. After it answers "too many requests", renewals wait this long,
+        /// so a busy farm of sessions doesn't ask again straight away and make the crowd worse.
+        /// </summary>
+        private static readonly TimeSpan RateLimitedBackoff = TimeSpan.FromMinutes(15);
+
+        // Startup's renewal finishes (or times out) before Start's begins, so these never overlap.
+        private DateTime _noRenewalUntilUtc = DateTime.MinValue;
+
         /// <summary>
         /// Imports the license file an administrator placed for every user of this computer, if there is a
         /// new one. Off the UI thread, since the file may be on a share that doesn't answer for a few seconds.
+        /// If that stored a file whose license has ended, it's renewed now, waiting a few seconds at most, so a
+        /// paid-up user starts licensed and isn't asked about personal or work use. Only then: any other license
+        /// that has ended is renewed in the background, so startup never waits on the network for it.
         /// </summary>
-        public Task ImportMachineFileAsync() => Task.Run(() =>
+        public Task ImportMachineFileAsync() => Task.Run(async () =>
         {
             try
             {
                 // The policy path wins; otherwise license.txt, or the file as downloaded, in %ProgramData%.
                 var policy = MachineLicenseFile.ReadPolicyValue();
                 var path = MachineLicenseFile.ResolvePath(policy, MachineLicenseFile.FindDefaultPath(MachineLicenseFile.DefaultFolder, _license.Keys));
-                MachineLicenseFile.ImportAtStartup(_license, path, MachineLicenseFile.ReadTimeout, DateTime.UtcNow);
+                var result = MachineLicenseFile.ImportAtStartup(_license, path, MachineLicenseFile.ReadTimeout, DateTime.UtcNow);
+
+                if (result == MachineLicenseImport.StoredForRenewal)
+                {
+                    using var timeout = new CancellationTokenSource(StartupRenewalTimeout);
+                    await RenewAsync(timeout.Token);
+                }
             }
             catch (Exception)
             {
@@ -61,8 +82,7 @@ namespace PhilterPaste.Services
         {
             try
             {
-                var outcome = await _license.RefreshIfDueAsync(_client, DateTime.UtcNow);
-                if (outcome is LicenseOutcome.Licensed or LicenseOutcome.NotLicensed or LicenseOutcome.InvalidToken)
+                if (await RenewAsync(CancellationToken.None) is LicenseOutcome.Licensed or LicenseOutcome.NotLicensed or LicenseOutcome.InvalidToken)
                 {
                     NotifyChanged();
                 }
@@ -71,6 +91,25 @@ namespace PhilterPaste.Services
             {
                 // The profile can't be written right now; the next check tries again.
             }
+        }
+
+        /// <summary>
+        /// Renews the stored license if it's due, unless the account site recently said "too many requests".
+        /// Null when nothing was sent.
+        /// </summary>
+        private async Task<LicenseOutcome?> RenewAsync(CancellationToken ct)
+        {
+            var now = DateTime.UtcNow;
+            if (now < _noRenewalUntilUtc)
+            {
+                return null;
+            }
+            var outcome = await _license.RefreshIfDueAsync(_client, now, ct);
+            if (outcome == LicenseOutcome.RateLimited)
+            {
+                _noRenewalUntilUtc = DateTime.UtcNow + RateLimitedBackoff;
+            }
+            return outcome;
         }
 
         /// <summary>Records personal or work use, keeping the agreement it was given with.</summary>

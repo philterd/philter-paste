@@ -49,6 +49,29 @@ If you said you use Philter Paste for work and haven't entered a subscription, t
 starts. It appears only in the window, never as a notification or when you use the hotkey. You can change
 your answer at any time in **Settings → Work license**.
 
+## How licensing works
+
+- **A license is a short piece of text signed by Philterd.** It says who the subscription is for (its
+  email), how many people it covers, and the date it runs through, which is the subscription's next
+  billing date. Philter Paste checks Philterd's signature itself, without going online, so a license
+  can't be edited or made up.
+- **You get one in one of three ways:** by [entering your subscription](#entering-your-subscription)
+  with an emailed code, by importing a license file downloaded from
+  [account.philterd.ai](https://account.philterd.ai), or from a file your IT department
+  [placed for everyone on the computer](#licensing-many-computers-at-once).
+- **It's kept for your Windows user account**, in `%AppData%\Philterd\PhilterPaste`, so each person on
+  a shared PC has their own. See [Citrix and Virtual Desktops](virtual-desktops.md) for roaming profiles.
+- **It renews itself.** About once a month while your computer is online, Philter Paste sends the
+  license to account.philterd.ai and gets back a new one with the next date, as long as the
+  subscription is paid. A license that has ended is renewed the next time Philter Paste starts.
+- **Being offline for a while is fine.** A license keeps working for 30 days after the date it runs
+  through, so a missed renewal doesn't matter. A computer that's never online needs a new license file
+  before then.
+- **When a subscription ends or is refunded**, the next renewal removes the license from the computer.
+  Philter Paste keeps working, and work users see the reminder again.
+- **Nothing is locked or counted.** Every feature works with or without a license, and Philter Paste
+  doesn't count how many people use one subscription: please use it only for the people it covers.
+
 ## Entering your subscription
 
 There's no license key to type. Instead, Philter Paste confirms your subscription with the email address
@@ -60,10 +83,8 @@ you subscribed with:
 3. Enter the code and click **Verify**.
 
 **Settings → Work license** then says **Licensed for work use**, with the email and the date the
-license runs through, and **Settings → About** shows the same. While your computer is online, Philter
-Paste checks the license with philterd.ai about once a month, so a renewal is picked up automatically.
-If the subscription ends or is refunded, the license is removed from the computer at the next check;
-Philter Paste keeps working either way. **Remove license** removes it by hand.
+license runs through, and **Settings → About** shows the same. From then on it
+[renews itself](#how-licensing-works). **Remove license** removes it by hand.
 
 **A computer that's never online:** sign in at **[account.philterd.ai](https://account.philterd.ai)** on
 another computer, download the **Philter Paste** license file, copy it across, and choose **Import a
@@ -98,13 +119,18 @@ behaves like a license entered by hand, including the monthly check. A few detai
         LicenseFile  (String) = \\server\share\philter-paste-license.txt
     ```
 
+- **You don't need to replace the file when your subscription renews**, as long as computers can reach
+  account.philterd.ai. A file whose license has ended is renewed online when Philter Paste starts, for as
+  long as the subscription is paid, so the same file keeps working, even for people who start using
+  Philter Paste later. On computers that are never online, replace the file with a new one before each
+  license runs out (its end date, plus 30 days).
 - **Each file is imported once per user.** If a license from the file is later removed (for example, it
-  was refunded and the monthly check removes it), the same file isn't imported again. To roll out a
-  renewal, replace the file with the new one; a different file is imported.
+  was refunded and the monthly check removes it), the same file isn't imported again; a different file is.
 - **A user's own license is kept** if it runs at least as long as the file's. One that ends sooner is
   replaced, and if a kept license is later removed, the file's license takes over.
-- **Problems never stop Philter Paste from starting.** A missing, empty, invalid, or expired file is
-  skipped, and an unreachable network path is given up on after a few seconds.
+- **Problems never stop Philter Paste from starting.** A missing, empty, or invalid file is skipped, an
+  unreachable network path is given up on after a few seconds, and so is renewing a license that has
+  ended if account.philterd.ai doesn't answer quickly (Philter Paste keeps trying every hour).
 
 As with a license entered by hand, seats aren't counted or enforced: deploy the file only to computers
 used by people your subscription covers.
@@ -117,8 +143,9 @@ license, over HTTPS:
 - **While you enter a subscription**, it sends the email address, and then the emailed code, to
   `https://account.philterd.ai/api/paste/license/`.
 - **About once a month while online**, on computers where a license has been entered or imported, it
-  sends the signed license to the same address to pick up renewals. A computer with no license never
-  contacts it.
+  sends the signed license to the same address to pick up renewals. It does the same when Philter Paste
+  starts if the license has ended, such as a [license file](#licensing-many-computers-at-once) whose
+  subscription has since renewed. A computer with no license never contacts it.
 
 The requests' User-Agent header is `PhilterPaste/<version>`. No text you redact, and nothing about what
 you redact, is ever sent. The account site keeps a log of these license events, with the IP address and

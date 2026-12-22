@@ -19,7 +19,8 @@ It also doesn't **keep** your text:
 The only times Philter Paste uses the network are:
 
 - To check a work license with account.philterd.ai: while you enter a subscription, and about once a
-  month on computers where a license has been entered. A computer with no license never contacts it.
+  month on computers where a license has been entered or imported (and when Philter Paste starts, if that
+  license has ended). A computer with no license never contacts it.
   See [Licensing & Support](licensing.md#network-use).
 - To install updates (Microsoft Store copies, and business copies installed from an App Installer link).
 - When you open a link such as **Help** or **Privacy policy** in your browser.

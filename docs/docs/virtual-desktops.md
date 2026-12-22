@@ -53,10 +53,12 @@ starts, so users are never asked whether they use it for personal use or work. S
 [Licensing many computers at once](licensing.md#licensing-many-computers-at-once).
 
 About once a month, Philter Paste checks a license with `https://account.philterd.ai` to pick up
-renewals. If your hosts can't reach it, the license still works until the date it runs through, plus 30
-days. To renew, replace the file with the renewed one; each user imports the new file the next time
-Philter Paste starts. Redaction itself never uses the network. See
-[Network use](licensing.md#network-use).
+renewals. You don't need to replace the file when the subscription renews: once the file's license has
+ended, each session renews it online when Philter Paste starts, for as long as the subscription is paid.
+On profiles that aren't kept between sessions, that means a renewal at each sign-in, so allow HTTPS to
+`account.philterd.ai` from your hosts. If they can't reach it, the license still works until the date it
+runs through, plus 30 days; replace the file with a new one before then. Redaction itself never uses the
+network. See [Network use](licensing.md#network-use).
 
 ## The clipboard and the hotkey
 
