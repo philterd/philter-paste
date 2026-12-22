@@ -395,6 +395,40 @@ public sealed class MachineLicenseFileTests : IDisposable
         Assert.Equal(Path.Combine(programData, "Philterd", "PhilterPaste", "license.txt"), MachineLicenseFile.DefaultPath);
     }
 
+    // The account site downloads the file as philter-paste-license.txt: it works in the default folder
+    // without being renamed, but license.txt, the documented name, wins if both are there.
+    [Theory]
+    [InlineData(false, false, "license.txt")]
+    [InlineData(true, false, "license.txt")]
+    [InlineData(false, true, "philter-paste-license.txt")]
+    [InlineData(true, true, "license.txt")]
+    public void FindDefaultPath_AcceptsTheDownloadedName(bool named, bool downloaded, string expected)
+    {
+        string folder = Path.Combine(Path.GetTempPath(), $"philter-paste-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        try
+        {
+            if (named)
+            {
+                File.WriteAllText(Path.Combine(folder, MachineLicenseFile.DefaultName), TestLicenses.Valid);
+            }
+            if (downloaded)
+            {
+                File.WriteAllText(Path.Combine(folder, MachineLicenseFile.DownloadedName), TestLicenses.Valid);
+            }
+            Assert.Equal(Path.Combine(folder, expected), MachineLicenseFile.FindDefaultPath(folder));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void DownloadedName_MatchesTheAccountSite() =>
+        // account.philterd.ai serves the file as "<product>-license.txt" (philterd-account, api.go).
+        Assert.Equal($"{LicenseToken.Product}-license.txt", MachineLicenseFile.DownloadedName);
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

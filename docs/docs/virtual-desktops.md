@@ -43,8 +43,9 @@ that in each host's memory when sizing it.
 ## Licensing
 
 To license everyone at once, put the Philter Paste license file from
-[account.philterd.ai](https://account.philterd.ai) in the image at
-`%ProgramData%\Philterd\PhilterPaste\license.txt`, or set the `LicenseFile` machine policy value to a
+[account.philterd.ai](https://account.philterd.ai) in the image, in
+`%ProgramData%\Philterd\PhilterPaste\`. It downloads as `philter-paste-license.txt`, which works as it
+is, or you can rename it to `license.txt`. Or set the `LicenseFile` machine policy value to a
 copy on a network share. Philter Paste only reads it, and imports it into each user's profile when it
 starts, so users are never asked whether they use it for personal use or work. See
 [Licensing many computers at once](licensing.md#licensing-many-computers-at-once).

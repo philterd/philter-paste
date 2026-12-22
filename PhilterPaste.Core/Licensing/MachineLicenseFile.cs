@@ -1,4 +1,5 @@
-// Copied from PhilterDesktop/MachineLicenseFile.cs. Differences: Philter Paste's path and policy key, and
+// Copied from PhilterDesktop/MachineLicenseFile.cs. Differences: Philter Paste's path and policy key, the
+// downloaded file name also accepted in the default folder (FindDefaultPath), and
 // no retry or logging helpers (Philter Paste looks for the file once per start and has no log). Carry
 // fixes between the two.
 
@@ -33,7 +34,8 @@ public enum MachineLicenseImport
 
 /// <summary>
 /// A license file an administrator places for every user of a computer, at
-/// <c>%ProgramData%\Philterd\PhilterPaste\license.txt</c> or the path in the machine policy value
+/// <c>%ProgramData%\Philterd\PhilterPaste\license.txt</c> (or <c>philter-paste-license.txt</c>, as downloaded), or the
+/// path in the machine policy value
 /// <c>HKLM\SOFTWARE\Policies\PhilterPaste\LicenseFile</c>. Each user's copy imports it at startup.
 /// </summary>
 public static class MachineLicenseFile
@@ -44,8 +46,27 @@ public static class MachineLicenseFile
     /// <summary>How long startup waits for the file (it may be on an unreachable share).</summary>
     public static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(3);
 
-    public static string DefaultPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Philterd", "PhilterPaste", "license.txt");
+    /// <summary>The name of the file in the default folder.</summary>
+    public const string DefaultName = "license.txt";
+
+    /// <summary>The name account.philterd.ai downloads it as, also accepted in the default folder so it needn't be renamed.</summary>
+    public const string DownloadedName = "philter-paste-license.txt";
+
+    public static string DefaultFolder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Philterd", "PhilterPaste");
+
+    public static string DefaultPath => Path.Combine(DefaultFolder, DefaultName);
+
+    /// <summary>
+    /// The license file in <paramref name="folder"/>: <see cref="DefaultName"/> if it's there, else
+    /// <see cref="DownloadedName"/> if that is, else <see cref="DefaultName"/> (which then reads as no file).
+    /// </summary>
+    public static string FindDefaultPath(string folder)
+    {
+        string named = Path.Combine(folder, DefaultName);
+        string downloaded = Path.Combine(folder, DownloadedName);
+        return !File.Exists(named) && File.Exists(downloaded) ? downloaded : named;
+    }
 
     /// <summary>The policy path (quotes trimmed, environment variables expanded) if set, else the default.</summary>
     public static string ResolvePath(string? policyValue, string defaultPath)

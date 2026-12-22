@@ -75,12 +75,15 @@ please enter it only on computers used by people your subscription covers.
 ## Licensing many computers at once
 
 To license Philter Paste for everyone on a computer without entering it per user (for example, when
-deploying a plan to many PCs), place the Philter Paste license file from
-**[account.philterd.ai](https://account.philterd.ai)** at:
+deploying a plan to many PCs), download the Philter Paste license file from
+**[account.philterd.ai](https://account.philterd.ai)** and place it in this folder:
 
 ```
-%ProgramData%\Philterd\PhilterPaste\license.txt
+%ProgramData%\Philterd\PhilterPaste\
 ```
+
+It downloads as `philter-paste-license.txt`, which works as it is. You can also rename it to
+`license.txt`; if both files are there, `license.txt` is used.
 
 Each Windows user's copy of Philter Paste imports it the next time it starts, before the license
 agreement window, so they're never asked whether they use it for personal use or work. From then on it
