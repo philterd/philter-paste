@@ -4,7 +4,7 @@ Philter Paste runs separately in each user's session, and keeps everything it sa
 profile. It never writes anywhere machine-wide, and never writes to the folder it's installed in. That
 makes it a good fit for Citrix Virtual Apps and Desktops, Azure Virtual Desktop, Remote Desktop Services,
 and other shared or non-persistent desktops. This page covers licensing, what to keep in users' profiles,
-which copy to install, and how the clipboard behaves.
+which copy to install, update checks, and how the clipboard behaves.
 
 ## Licensing
 
@@ -31,7 +31,8 @@ license:
 - **Users aren't asked to agree to the license agreement**, or whether they use Philter Paste for personal
   use or work: your organization accepted the agreement when it subscribed.
 - **Nothing is renewed, and Philter Paste never contacts account.philterd.ai**, and it doesn't check
-  philterd.ai for updates on its own, so hosts need no internet access for it. The license's end date isn't checked: it keeps working for as long as the value is set.
+  philterd.ai for updates on its own, so hosts need no internet access for it. The license's end date
+  isn't checked: it keeps working for as long as the value is set.
 - **Settings → Work license** shows the subscription's email and seats, and says it was set by your IT
   department. Users can't remove or replace it.
 
@@ -76,6 +77,23 @@ than shared images; on a shared image, use one of these:
 
 Each user's session runs its own copy of Philter Paste, including its on-device name model, so allow for
 that in each host's memory when sizing it.
+
+## Update checks
+
+Philter Paste checks philterd.ai for a new version and a new license agreement when it starts and about
+once a day (see [Network use](licensing.md#network-use)). With the [License value](#licensing) set, it
+doesn't check on its own. Without it, each user's session checks, and the zip copy tells users when a
+newer version is out, which they can't install on a session host. To turn the check off for everyone on
+the host, set this machine policy value the same way as the License value:
+
+```
+HKEY_LOCAL_MACHINE\SOFTWARE\Policies\PhilterPaste
+    DisableUpdateCheck  (DWORD) = 1
+```
+
+Users can still choose **Settings → About → Check for updates**. To update Philter Paste, replace the copy
+on the image. Without the License value, users are then asked to agree to the license agreement
+version that copy was released with.
 
 ## The clipboard and the hotkey
 
