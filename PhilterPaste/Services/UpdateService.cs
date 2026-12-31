@@ -20,6 +20,10 @@ namespace PhilterPaste.Services
         private readonly UpdateChecker _checker = new(AppInfo.Version);
         private DateTime? _lastSuccessUtc;
 
+        // The newer version already announced this run. Kept in memory only, so each start announces it again
+        // until the user updates.
+        private string? _announcedThisRun;
+
         // The check under way, if any: a second request while it runs shares it rather than fetching again.
         private Task<UpdateManifest?>? _inFlight;
 
@@ -78,11 +82,10 @@ namespace PhilterPaste.Services
                 }
 
                 var announce = automatic && !PackageInfo.IsPackaged
-                    && UpdateChecker.ShouldNotify(manifest.Version, AppInfo.Version, Settings.LastNotifiedUpdateVersion);
+                    && UpdateChecker.ShouldNotify(manifest.Version, AppInfo.Version, _announcedThisRun);
                 if (announce)
                 {
-                    Settings.LastNotifiedUpdateVersion = manifest.Version!.Trim();
-                    changed = true;
+                    _announcedThisRun = manifest.Version!.Trim();
                 }
 
                 if (changed)

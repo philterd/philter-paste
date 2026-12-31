@@ -92,11 +92,11 @@ public sealed class UpdateCheckerTests
 
     [Theory]
     [InlineData("1.1.0", null, true)]
-    [InlineData("1.1.0", "1.1", false)] // already told
+    [InlineData("1.1.0", "1.1", false)] // already announced this run
     [InlineData("1.2.0", "1.1.0", true)]
     [InlineData("1.0.0", null, false)] // not newer
-    public void ShouldNotify_OncePerNewerVersion(string published, string? lastNotified, bool expected) =>
-        Assert.Equal(expected, UpdateChecker.ShouldNotify(published, "1.0.0.0", lastNotified));
+    public void ShouldNotify_OncePerRunForANewerVersion(string published, string? announced, bool expected) =>
+        Assert.Equal(expected, UpdateChecker.ShouldNotify(published, "1.0.0.0", announced));
 
     [Fact]
     public void IsDue_OnceADayAfterASuccess()
@@ -151,12 +151,17 @@ public sealed class UpdateCheckerTests
             var store = new SettingsStore(Path.Combine(dir, "settings.json"));
             Assert.True(store.Load().CheckForUpdates);
 
-            var settings = new AppSettings { CheckForUpdates = false, PublishedLicenseVersion = "2.4", LastNotifiedUpdateVersion = "1.1.0" };
+            var settings = new AppSettings { CheckForUpdates = false, PublishedLicenseVersion = "2.4" };
             store.Save(settings);
             var loaded = store.Load();
             Assert.False(loaded.CheckForUpdates);
             Assert.Equal("2.4", loaded.PublishedLicenseVersion);
-            Assert.Equal("1.1.0", loaded.LastNotifiedUpdateVersion);
+
+            // A file from before the announced version stopped being saved still loads.
+            File.WriteAllText(store.Path, "{\"CheckForUpdates\":false,\"PublishedLicenseVersion\":\"2.5\",\"LastNotifiedUpdateVersion\":\"1.1.0\"}");
+            loaded = store.Load();
+            Assert.False(loaded.CheckForUpdates);
+            Assert.Equal("2.5", loaded.PublishedLicenseVersion);
         }
         finally
         {

@@ -182,8 +182,9 @@ About → Check for updates**. It sends nothing but the request itself. It learn
 - **A new license agreement.** If the agreement is newer than the one you agreed to, Philter Paste asks
   you to agree again. Without the check (offline, or turned off), it asks for the version it was released
   with.
-- **A new version.** The zip copy shows a notification that links to the download. Microsoft Store and
-  App Installer copies don't: Windows updates them.
+- **A new version.** The zip copy shows a notification that links to the download, once each time
+  Philter Paste starts, until you update. Microsoft Store and App Installer copies don't: Windows updates
+  them.
 
 To turn the automatic check off, clear **Check for updates and license agreement changes automatically**
 in **Settings → About**. To turn it off for everyone on a computer, set this machine policy value (the

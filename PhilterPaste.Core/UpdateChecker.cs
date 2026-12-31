@@ -123,9 +123,9 @@ public sealed class UpdateChecker
     public static bool? IsNewer(string? published, string? current) =>
         ParseVersion(published) is { } p && ParseVersion(current) is { } c ? p > c : null;
 
-    /// <summary>Whether to announce <paramref name="published"/>: it's newer and the user hasn't been told about it.</summary>
-    public static bool ShouldNotify(string? published, string? current, string? lastNotified) =>
-        IsNewer(published, current) == true && ParseVersion(published) != ParseVersion(lastNotified);
+    /// <summary>Whether to announce <paramref name="published"/>: it's newer, and not the version already announced this run.</summary>
+    public static bool ShouldNotify(string? published, string? current, string? announced) =>
+        IsNewer(published, current) == true && ParseVersion(published) != ParseVersion(announced);
 
     /// <summary>True when an administrator turned automatic checks off (<see cref="PolicyValueName"/> = 1).</summary>
     [SupportedOSPlatform("windows")]

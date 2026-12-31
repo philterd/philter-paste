@@ -42,9 +42,6 @@ public sealed class AppSettings
     /// <summary>The newest license agreement version an update check has seen, or null if none has.</summary>
     public string? PublishedLicenseVersion { get; set; }
 
-    /// <summary>The newest version of Philter Paste the user was told about, so it isn't announced twice.</summary>
-    public string? LastNotifiedUpdateVersion { get; set; }
-
     /// <summary>The preset the switches match, or "Custom".</summary>
     [JsonIgnore]
     public string PresetName => Presets.Matching(Kinds)?.Name ?? Presets.CustomName;
