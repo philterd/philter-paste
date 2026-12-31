@@ -373,7 +373,7 @@ namespace PhilterPaste
             }
         }
 
-        private void DownloadUpdateLink_Click(object sender, RoutedEventArgs e) => AppInfo.OpenProductPage();
+        private void DownloadUpdateLink_Click(object sender, RoutedEventArgs e) => AppInfo.OpenDownloadPage();
 
         // ----- Start at sign-in -----
 

@@ -297,7 +297,7 @@ namespace PhilterPaste
                     await RemoveFromHistoryAsync(id);
                     break;
                 case Notifier.UpdateAction:
-                    if (!AppInfo.OpenProductPage())
+                    if (!AppInfo.OpenDownloadPage())
                     {
                         ShowAbout();
                     }

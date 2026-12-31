@@ -17,8 +17,8 @@ namespace PhilterPaste.Services
         /// <summary>Where subscribers download a license file, for a computer that is never online.</summary>
         public const string AccountUrl = "https://account.philterd.ai/";
 
-        /// <summary>Philter Paste's page on philterd.ai, where a newer version can be downloaded.</summary>
-        public const string ProductUrl = "https://philterd.ai/philter-paste/";
+        /// <summary>Philter Paste's download page on philterd.ai, for a newer version.</summary>
+        public const string DownloadUrl = "https://philterd.ai/philter-paste/download/";
 
         /// <summary>
         /// The version of the Philterd Commercial License Agreement at <see cref="LicenseUrl"/> when this build
@@ -62,7 +62,7 @@ namespace PhilterPaste.Services
 
         public static bool OpenPricing() => Open(PricingUrl);
 
-        public static bool OpenProductPage() => Open(ProductUrl);
+        public static bool OpenDownloadPage() => Open(DownloadUrl);
 
         public static bool OpenAccount() => Open(AccountUrl);
 

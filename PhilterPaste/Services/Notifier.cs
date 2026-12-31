@@ -84,7 +84,7 @@ namespace PhilterPaste.Services
                 .AddText(body), aboutHotkey ? HotkeyTag : null);
         }
 
-        /// <summary>A newer version is out; selecting it opens Philter Paste's page on philterd.ai.</summary>
+        /// <summary>A newer version is out; selecting it opens Philter Paste's download page on philterd.ai.</summary>
         public void ShowUpdateAvailable(string version)
         {
             Show(new AppNotificationBuilder()
