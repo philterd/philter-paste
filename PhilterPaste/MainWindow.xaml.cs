@@ -170,6 +170,9 @@ namespace PhilterPaste
             }
         }
 
+        /// <summary>Tells the user, with a notification, that a newer version is on philterd.ai.</summary>
+        public void ShowUpdateAvailable(string version) => _notifier.ShowUpdateAvailable(version);
+
         /// <summary>Ends the app. The session's placeholders, in memory only, go with it.</summary>
         public void ExitApp()
         {
@@ -292,6 +295,12 @@ namespace PhilterPaste
                     break;
                 case Notifier.RemoveFromHistoryAction:
                     await RemoveFromHistoryAsync(id);
+                    break;
+                case Notifier.UpdateAction:
+                    if (!AppInfo.OpenProductPage())
+                    {
+                        ShowAbout();
+                    }
                     break;
                 default:
                     ShowMainPage();

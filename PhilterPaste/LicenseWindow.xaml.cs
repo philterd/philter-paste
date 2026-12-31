@@ -11,7 +11,8 @@ namespace PhilterPaste
 {
     /// <summary>
     /// Asks the user to agree to the Philterd Commercial License Agreement before Philter Paste does anything:
-    /// on first launch, and again when <see cref="AppInfo.LicenseVersion"/> changes. The agreement is not
+    /// on first launch, and again when the agreement's version changes (<see cref="AppInfo.LicenseVersion"/>, or a
+    /// newer one announced on philterd.ai: see <see cref="UpdateService"/>). The agreement is not
     /// downloaded or bundled: the user opens it at <see cref="AppInfo.LicenseUrl"/> in their browser. The
     /// window also asks whether they use Philter Paste for personal use or work, unless they already have a
     /// work license. I Agree stays disabled until the agreement has been opened and that's answered.

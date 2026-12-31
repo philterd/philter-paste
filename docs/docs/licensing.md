@@ -25,8 +25,10 @@ have a subscription**. **I Agree** becomes available once you've opened the agre
 Choosing **I Disagree**, or closing the window, closes Philter Paste.
 
 Philter Paste doesn't download or keep a copy of the agreement: the page on philterd.ai is the
-agreement. If Philterd updates the agreement, Philter Paste asks again the next time it starts. You can
-read it at any time from **Settings → About → License agreement**.
+agreement. If Philterd updates the agreement, Philter Paste asks you to agree again: when its daily
+[update check](#network-use) finds the new version (at once if its window is open, otherwise the next time
+you open it), and at every start after that until you do. You can read it at any time from
+**Settings → About → License agreement**.
 
 Your agreement is recorded for your Windows user account, so each person who uses Philter Paste on a
 shared PC agrees for themselves. The exception is a [managed deployment](#licensing-a-managed-deployment),
@@ -155,7 +157,8 @@ While it holds a genuine Philter Paste license:
 - **Users aren't asked to agree to the license agreement**, or whether they use Philter Paste for personal
   use or work. Your organization accepted the agreement when it subscribed.
 - **Nothing is renewed, and Philter Paste never contacts account.philterd.ai.** The license's end date
-  isn't checked: it keeps working for as long as the value is set.
+  isn't checked: it keeps working for as long as the value is set. It doesn't check philterd.ai for
+  updates automatically either; users can still choose **Settings → About → Check for updates**.
 - **Settings → Work license** shows the subscription's email and seats, and that it was set by your IT
   department. Users can't remove or replace it, and a license file or a license a user entered is ignored
   while it's set.
@@ -168,8 +171,32 @@ takes effect the next time it starts.
 
 ## Network use
 
-Redaction never uses the network. Philter Paste contacts **account.philterd.ai** only for a work
-license, over HTTPS:
+Redaction never uses the network. Philter Paste contacts philterd.ai only to check for updates, and
+account.philterd.ai only for a work license, both over HTTPS.
+
+**The update check** downloads `https://philterd.ai/philterpaste.json`, a small file naming the latest
+version of Philter Paste and the current version of the license agreement. It runs when Philter Paste
+starts and then about once a day (retrying hourly while offline), and when you choose **Settings →
+About → Check for updates**. It sends nothing but the request itself. It learns two things:
+
+- **A new license agreement.** If the agreement is newer than the one you agreed to, Philter Paste asks
+  you to agree again. Without the check (offline, or turned off), it asks for the version it was released
+  with.
+- **A new version.** The zip copy shows a notification that links to the download. Microsoft Store and
+  App Installer copies don't: Windows updates them.
+
+To turn the automatic check off, clear **Check for updates and license agreement changes automatically**
+in **Settings → About**. To turn it off for everyone on a computer, set this machine policy value (the
+same value under `HKEY_CURRENT_USER` is ignored):
+
+```
+HKEY_LOCAL_MACHINE\SOFTWARE\Policies\PhilterPaste
+    DisableUpdateCheck  (DWORD) = 1
+```
+
+A [managed license](#licensing-a-managed-deployment) turns the automatic check off too.
+
+**The license service** at account.philterd.ai is used only for a work license:
 
 - **While you enter a subscription**, it sends the email address, and then the emailed code, to
   `https://account.philterd.ai/api/paste/license/`.

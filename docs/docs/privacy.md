@@ -22,6 +22,9 @@ The only times Philter Paste uses the network are:
   month on computers where a license has been entered or imported. A computer with no license never
   contacts it, and neither does one where IT set a [managed license](licensing.md#licensing-a-managed-deployment).
   See [Licensing & Support](licensing.md#network-use).
+- To check for updates: about once a day it downloads `https://philterd.ai/philterpaste.json`, a small
+  file that names the latest version and the current license agreement. You can turn this off in
+  **Settings → About**. See [Licensing & Support](licensing.md#network-use).
 - To install updates (Microsoft Store copies, and business copies installed from an App Installer link).
 - When you open a link such as **Help** or **Privacy policy** in your browser.
 

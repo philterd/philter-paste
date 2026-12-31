@@ -30,8 +30,8 @@ license:
 - **Everyone on the host is licensed for work use**, with nothing kept in their profiles.
 - **Users aren't asked to agree to the license agreement**, or whether they use Philter Paste for personal
   use or work: your organization accepted the agreement when it subscribed.
-- **Nothing is renewed, and Philter Paste never contacts account.philterd.ai**, so hosts need no internet
-  access for it. The license's end date isn't checked: it keeps working for as long as the value is set.
+- **Nothing is renewed, and Philter Paste never contacts account.philterd.ai**, and it doesn't check
+  philterd.ai for updates on its own, so hosts need no internet access for it. The license's end date isn't checked: it keeps working for as long as the value is set.
 - **Settings → Work license** shows the subscription's email and seats, and says it was set by your IT
   department. Users can't remove or replace it.
 

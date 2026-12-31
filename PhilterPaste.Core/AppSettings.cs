@@ -36,6 +36,15 @@ public sealed class AppSettings
     /// <summary>True once the user has been told that closing the window leaves the app in the tray.</summary>
     public bool TrayHintShown { get; set; }
 
+    /// <summary>Check philterd.ai about once a day for a new version and a new license agreement.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>The newest license agreement version an update check has seen, or null if none has.</summary>
+    public string? PublishedLicenseVersion { get; set; }
+
+    /// <summary>The newest version of Philter Paste the user was told about, so it isn't announced twice.</summary>
+    public string? LastNotifiedUpdateVersion { get; set; }
+
     /// <summary>The preset the switches match, or "Custom".</summary>
     [JsonIgnore]
     public string PresetName => Presets.Matching(Kinds)?.Name ?? Presets.CustomName;

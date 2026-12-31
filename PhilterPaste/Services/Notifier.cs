@@ -11,6 +11,7 @@ namespace PhilterPaste.Services
         public const string ReviewAction = "review";
         public const string RemoveFromHistoryAction = "removeFromHistory";
         public const string OpenAction = "open";
+        public const string UpdateAction = "update";
 
         // One notification at a time for the hotkey: each replaces the last.
         private const string HotkeyTag = "hotkey";
@@ -81,6 +82,15 @@ namespace PhilterPaste.Services
                 .AddArgument(ActionKey, OpenAction)
                 .AddText(title)
                 .AddText(body), aboutHotkey ? HotkeyTag : null);
+        }
+
+        /// <summary>A newer version is out; selecting it opens Philter Paste's page on philterd.ai.</summary>
+        public void ShowUpdateAvailable(string version)
+        {
+            Show(new AppNotificationBuilder()
+                .AddArgument(ActionKey, UpdateAction)
+                .AddText($"Philter Paste {version} is available")
+                .AddText("Select to download it from philterd.ai."));
         }
 
         private void Show(AppNotificationBuilder builder, string? tag = null)

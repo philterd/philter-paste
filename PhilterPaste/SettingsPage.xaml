@@ -367,6 +367,55 @@
                                 ToolTipService.ToolTip="The licenses of the open-source software and the name model Philter Paste includes" />
                         </StackPanel>
                     </StackPanel>
+                    <!--  Updates: philterpaste.json on philterd.ai (see UpdateService)  -->
+                    <StackPanel Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button
+                                x:Name="CheckUpdatesButton"
+                                Click="CheckUpdatesButton_Click"
+                                Content="Check for updates" />
+                            <ProgressRing
+                                x:Name="UpdateBusyRing"
+                                Width="16"
+                                Height="16"
+                                IsActive="False"
+                                Visibility="Collapsed" />
+                            <TextBlock
+                                x:Name="UpdateStatus"
+                                MaxWidth="560"
+                                VerticalAlignment="Center"
+                                AutomationProperties.LiveSetting="Polite"
+                                IsTextSelectionEnabled="True"
+                                TextWrapping="Wrap"
+                                Visibility="Collapsed" />
+                            <HyperlinkButton
+                                x:Name="DownloadUpdateLink"
+                                VerticalAlignment="Center"
+                                Click="DownloadUpdateLink_Click"
+                                ToolTipService.ToolTip="Opens philterd.ai in your browser"
+                                Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="Download" />
+                                    <FontIcon FontSize="12" Glyph="&#xE8A7;" />
+                                </StackPanel>
+                            </HyperlinkButton>
+                        </StackPanel>
+                        <CheckBox
+                            x:Name="CheckForUpdatesBox"
+                            Click="CheckForUpdatesBox_Click"
+                            Content="Check for updates and license agreement changes automatically" />
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="About once a day, Philter Paste downloads a small file from philterd.ai that names the latest version and the current license agreement. Nothing about you or your text is sent."
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            x:Name="UpdatePolicyNote"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            TextWrapping="Wrap"
+                            Visibility="Collapsed" />
+                    </StackPanel>
                     <TextBlock
                         x:Name="NoEmailAppText"
                         Foreground="{ThemeResource CautionTextBrush}"

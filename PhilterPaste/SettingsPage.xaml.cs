@@ -314,6 +314,67 @@ namespace PhilterPaste
         private void NoticesLink_Click(object sender, RoutedEventArgs e) =>
             NoticesMissingText.Visibility = AppInfo.OpenNotices() ? Visibility.Collapsed : Visibility.Visible;
 
+        // ----- Updates -----
+
+        /// <summary>The automatic-check box, off and disabled when policy or a managed license rules checks out.</summary>
+        private void ShowUpdateSettings()
+        {
+            var updates = App.Current.Updates;
+            CheckForUpdatesBox.IsEnabled = updates.AutomaticChecksAllowed;
+            CheckForUpdatesBox.IsChecked = updates.AutomaticChecksAllowed && Settings.CheckForUpdates;
+            string? note = updates.DisabledByPolicy
+                ? "Your organization turned off automatic checks on this computer."
+                : App.Current.License.IsManaged
+                    ? "Your organization manages Philter Paste on this computer, so it doesn't check automatically."
+                    : null;
+            UpdatePolicyNote.Text = note ?? "";
+            UpdatePolicyNote.Visibility = note is null ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private void CheckForUpdatesBox_Click(object sender, RoutedEventArgs e)
+        {
+            Settings.CheckForUpdates = CheckForUpdatesBox.IsChecked == true;
+            Save();
+            if (Settings.CheckForUpdates)
+            {
+                _ = App.Current.Updates.CheckIfDueAsync();
+            }
+        }
+
+        private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
+        {
+            CheckUpdatesButton.IsEnabled = false;
+            UpdateStatus.Visibility = Visibility.Collapsed;
+            DownloadUpdateLink.Visibility = Visibility.Collapsed;
+            UpdateBusyRing.IsActive = true;
+            UpdateBusyRing.Visibility = Visibility.Visible;
+            try
+            {
+                var manifest = await App.Current.Updates.CheckNowAsync();
+                var current = AppInfo.Version;
+                var newer = UpdateChecker.IsNewer(manifest?.Version, current);
+                UpdateStatus.Text = manifest is null || string.IsNullOrWhiteSpace(manifest.Version)
+                    ? "Philter Paste couldn't reach philterd.ai to check. Check your internet connection and try again."
+                    : newer == true
+                        ? PackageInfo.IsPackaged
+                            ? $"Philter Paste {manifest.Version.Trim()} is available. Copies from the Microsoft Store or an App Installer link update themselves."
+                            : $"Philter Paste {manifest.Version.Trim()} is available."
+                        : newer == false
+                            ? $"You have the latest version ({current})."
+                            : $"The latest version is {manifest.Version.Trim()}. You have {current}.";
+                DownloadUpdateLink.Visibility = newer == true ? Visibility.Visible : Visibility.Collapsed;
+                UpdateStatus.Visibility = Visibility.Visible;
+            }
+            finally
+            {
+                UpdateBusyRing.IsActive = false;
+                UpdateBusyRing.Visibility = Visibility.Collapsed;
+                CheckUpdatesButton.IsEnabled = true;
+            }
+        }
+
+        private void DownloadUpdateLink_Click(object sender, RoutedEventArgs e) => AppInfo.OpenProductPage();
+
         // ----- Start at sign-in -----
 
         private async void StartAtSignInBox_Click(object sender, RoutedEventArgs e)
@@ -387,6 +448,7 @@ namespace PhilterPaste
                 ShowHotkey();
                 SessionClearBox.SelectedIndex = Settings.SessionClear == SessionClearMode.OnExit ? 1 : 0;
                 UpdateNameModelNote();
+                ShowUpdateSettings();
             }
             finally
             {
