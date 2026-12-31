@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="Philterd.Phileas" Version="1.8.0" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <ItemGroup>
