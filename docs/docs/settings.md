@@ -101,8 +101,7 @@ personal use, or no work license. It also has links to:
 
 **Check for updates** asks philterd.ai for the latest version now and says whether you have it, with a
 **Download** link when there's a newer one. **Check for updates and license agreement changes
-automatically** (on by default) does the same about once a day, and asks you to agree again if Philterd
-updates the license agreement. Your IT department can turn the automatic check off. See
+automatically** is on by default. Your IT department can turn it off. See
 [Licensing & Support](licensing.md#network-use).
 
 **About Philter Paste** in the notification-area icon's menu opens this page at the About section.
