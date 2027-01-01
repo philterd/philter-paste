@@ -9,33 +9,33 @@
                                                   Every file that isn't already signed (the exe, our DLLs,
                                                   unsigned third-party DLLs) is signed with Philterd's
                                                   certificate.
-      PhilterPaste_<version>_<platform>.msix      The package for business customers. The files inside it
-                                                  are signed the same way, then the package itself is signed.
-                                                  Its Publisher is the certificate's subject, as signing
-                                                  requires, in place of the Store's publisher.
+      PhilterPaste_<version>_<platform>.msix      The package for philterd.ai's download page. The files
+                                                  inside it are signed the same way, then the package itself
+                                                  is signed. Its Publisher is the certificate's subject, as
+                                                  signing requires, in place of the Store's publisher.
       PhilterPaste_<version>_<platform>_store.msix
                                                   The package for Partner Center, with the Store identity from
                                                   Package.appxmanifest. The files inside are signed; the
                                                   package isn't, because the Store signs it. Not made with
                                                   -NoSign.
 
-      PhilterPaste-<platform>.appinstaller        The App Installer file for business customers. Users open
-                                                  this instead of the MSIX, and Windows then keeps Philter
-                                                  Paste up to date from it. Its name has no version, so its
-                                                  web address never changes.
+      PhilterPaste-<platform>.appinstaller        The App Installer file. philterd.ai's download page links
+                                                  to the x64 one. Users open it instead of the MSIX, and
+                                                  Windows then keeps Philter Paste up to date from it. Its
+                                                  name has no version, so its web address never changes.
 
     The version is the one in PhilterPaste\Package.appxmanifest. Raise it for every release: Windows only
     installs a higher version over an installed one.
 
     Where each file goes:
-      - Partner Center (individuals buy in the Store): the _store.msix files.
-      - Business customers (they buy from Philterd): send the signed .msix (or the zip). For customers who
-        want automatic updates, upload the .msix and .appinstaller files to -DownloadUrl, replacing the
-        previous .appinstaller files, and give them the .appinstaller link. Keep that address unlisted:
-        anyone with it can install the full app, and App Installer can't sign in to a protected site. The
-        web server must send .appinstaller files as application/appinstaller and .msix files as
-        application/msix. Installed copies check the .appinstaller at launch and in the background, and
-        update when it names a newer version.
+      - Partner Center: the _store.msix files.
+      - downloads.philterd.ai (-DownloadUrl): the signed .msix files, the zips and the .appinstaller files.
+        Upload the .msix files first, then the .appinstaller files, replacing the previous release's. The
+        download page (https://philterd.ai/philter-paste/download/) links to PhilterPaste-x64.appinstaller;
+        the ARM64 one and the zips are public too, for anyone given their links. The web server must send
+        .appinstaller files as application/appinstaller and .msix files as application/msix. Installed
+        copies check the .appinstaller at launch and in the background, and update when it names a newer
+        version.
 
     Signing settings come from signing.local.json next to this script, which git ignores so the account
     details stay out of the repository. Copy signing.local.json.example to signing.local.json and fill it
@@ -83,8 +83,8 @@ param(
     # Where the release goes. Defaults to artifacts\ next to this script.
     [string] $OutputDir,
 
-    # The unlisted web folder business customers update from; the .appinstaller files point there.
-    # A placeholder: pass the real address.
+    # The public folder on downloads.philterd.ai that the .appinstaller files point at, and that installed
+    # copies update from.
     [string] $DownloadUrl = 'https://downloads.philterd.ai/philter-paste',
 
     # How often an installed copy checks for an update when it starts, in hours (0 = every launch).
@@ -367,5 +367,5 @@ Get-ChildItem -LiteralPath $releaseDir | ForEach-Object {
 }
 if ($NoSign) { Write-Host 'Unsigned: the MSIX will not install until it is signed.' -ForegroundColor Yellow }
 if (-not $NoSign) {
-    Write-Host "Store: upload the _store.msix files in Partner Center. Business updates: upload the other .msix and .appinstaller files to $DownloadUrl/."
+    Write-Host "Store: upload the _store.msix files in Partner Center. Download page: upload the other .msix files, the zips, then the .appinstaller files to $DownloadUrl/."
 }
