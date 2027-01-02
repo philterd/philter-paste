@@ -32,15 +32,17 @@ Businesses can also get copies signed by Philterd, as one of these:
 - **An App Installer link** (a file ending in `.appinstaller`). Open the link and click **Install**.
   Windows installs Philter Paste and **keeps it up to date** from then on: it checks for a new version
   when Philter Paste starts and in the background, and updates it without asking.
-- **An installer package** (a file ending in `.msix`). Double-click it and click **Install**. This copy
-  does not update itself; install a newer package over it to update.
+- **An installer package** (a file ending in `.msixbundle`). Double-click it and click **Install**.
+  This copy does not update itself; install a newer package over it to update.
 - **A zip file**, for PCs where apps can't be installed. Extract it anywhere and run
   `PhilterPaste.exe`. Nothing is installed, and the app does not update itself, but it shows a
   notification when a newer version is out. To start it in the notification area without opening its
   window (for example, from a sign-in script), run
   `PhilterPaste.exe --background`.
 
-Choose the file that matches your PC: `x64` for Intel/AMD PCs, `arm64` for Windows on ARM.
+The App Installer link and the installer package work on both kinds of PC: Windows installs the version
+that matches yours. For the zip file, choose the one that matches your PC: `x64` for Intel/AMD PCs,
+`arm64` for Windows on ARM.
 
 ## Your first time opening Philter Paste
 

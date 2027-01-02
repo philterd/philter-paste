@@ -3,39 +3,42 @@
     Builds Philter Paste for release and signs it with Azure Artifact Signing.
 
 .DESCRIPTION
-    For each platform this produces, in artifacts\<version>\:
+    This produces, in artifacts\<version>\:
 
-      PhilterPaste-<version>-win-<platform>.zip   The app as a folder (run PhilterPaste.exe, no install).
-                                                  Every file that isn't already signed (the exe, our DLLs,
-                                                  unsigned third-party DLLs) is signed with Philterd's
-                                                  certificate.
-      PhilterPaste_<version>_<platform>.msix      The package for philterd.ai's download page. The files
-                                                  inside it are signed the same way, then the package itself
+      PhilterPaste-<version>-win-<platform>.zip   The app as a folder (run PhilterPaste.exe, no install),
+                                                  one per platform. Every file that isn't already signed
+                                                  (the exe, our DLLs, unsigned third-party DLLs) is signed
+                                                  with Philterd's certificate.
+      PhilterPaste_<version>.msixbundle           The package for philterd.ai's download page: one file
+                                                  holding the MSIX for every platform built, so Windows
+                                                  installs the one that matches the PC. The files inside
+                                                  each MSIX are signed the same way, then the bundle itself
                                                   is signed. Its Publisher is the certificate's subject, as
                                                   signing requires, in place of the Store's publisher.
       PhilterPaste_<version>_<platform>_store.msix
-                                                  The package for Partner Center, with the Store identity from
-                                                  Package.appxmanifest. The files inside are signed; the
-                                                  package isn't, because the Store signs it. Not made with
-                                                  -NoSign.
+                                                  The package for Partner Center, one per platform, with the
+                                                  Store identity from Package.appxmanifest. The files inside
+                                                  are signed; the package isn't, because the Store signs it.
+                                                  Not made with -NoSign.
 
-      PhilterPaste-<platform>.appinstaller        The App Installer file. philterd.ai's download page links
-                                                  to the x64 one. Users open it instead of the MSIX, and
-                                                  Windows then keeps Philter Paste up to date from it. Its
-                                                  name has no version, so its web address never changes.
+      PhilterPaste.appinstaller                   The App Installer file. philterd.ai's download page links
+                                                  to it. Users open it instead of the bundle, and Windows
+                                                  then keeps Philter Paste up to date from it. Its name has
+                                                  no version, so its web address never changes.
 
     The version is the one in PhilterPaste\Package.appxmanifest. Raise it for every release: Windows only
     installs a higher version over an installed one.
 
     Where each file goes:
       - Partner Center: the _store.msix files.
-      - downloads.philterd.ai (-DownloadUrl): the signed .msix files, the zips and the .appinstaller files.
-        Upload the .msix files first, then the .appinstaller files, replacing the previous release's. The
-        download page (https://philterd.ai/philter-paste/download/) links to PhilterPaste-x64.appinstaller;
-        the ARM64 one and the zips are public too, for anyone given their links. The web server must send
-        .appinstaller files as application/appinstaller and .msix files as application/msix. Installed
-        copies check the .appinstaller at launch and in the background, and update when it names a newer
-        version.
+      - downloads.philterd.ai (-DownloadUrl): the signed .msixbundle, the zips and the .appinstaller file.
+        Upload the .msixbundle first, then the .appinstaller, replacing the previous release's. The
+        download page (https://philterd.ai/philter-paste/download/) links to PhilterPaste.appinstaller;
+        the zips are public too, for anyone given their links. The web server must send .appinstaller
+        files as application/appinstaller and .msixbundle files as application/msixbundle, and allow
+        range requests, so App Installer downloads only the package for the PC rather than the whole
+        bundle. Installed copies check the .appinstaller at launch and in the background, and update
+        when it names a newer version.
 
     Signing settings come from signing.local.json next to this script, which git ignores so the account
     details stay out of the repository. Copy signing.local.json.example to signing.local.json and fill it
@@ -150,42 +153,46 @@ $releaseDir = Join-Path $OutputDir $version
 
 Write-Host "Philter Paste $version ($($Platform -join ', '))$(if ($NoSign) { ', unsigned' })"
 
-# --- Signing setup -----------------------------------------------------------------------------------
+# --- Tools and signing setup -------------------------------------------------------------------------
 
 $signTool = $null
 $makeAppx = $null
 $dlib = $null
 $metadataPath = $null
 
+# makeappx (which makes the bundle, even unsigned) and signtool come from the Windows SDK build tools
+# package the project restores.
+Write-Step 'Finding the packaging tools'
+Invoke-Tool dotnet (@('restore', $project, '-r', 'win-x64', '-p:Platform=x64', '--verbosity', 'quiet') + $signingProperties)
+
+$query = & dotnet msbuild $project -p:Configuration=Release -p:Platform=x64 -p:RuntimeIdentifier=win-x64 @signingProperties `
+    -getProperty:ArtifactSigningEndpoint -getProperty:ArtifactSigningAccount -getProperty:ArtifactSigningCertificateProfile `
+    -getProperty:PkgMicrosoft_ArtifactSigning_Client -getProperty:WindowsSDKBuildToolsBinVersionedArchFolder
+if ($LASTEXITCODE -ne 0) { throw "Couldn't read the project's properties:`n$query" }
+$props = ($query -join "`n" | ConvertFrom-Json).Properties
+
+# signtool and the dlib must be the same architecture; both are x64 (x64 runs emulated on ARM64).
+$toolsDir = $props.WindowsSDKBuildToolsBinVersionedArchFolder -replace '\\(x86|arm64)\\?$', '\x64'
+if (-not $toolsDir -or -not (Test-Path -LiteralPath (Join-Path $toolsDir 'signtool.exe'))) {
+    $found = Get-ChildItem -Path (Join-Path $env:USERPROFILE '.nuget\packages\microsoft.windows.sdk.buildtools') -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
+        Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
+    if (-not $found) { throw 'signtool.exe was not found. Restore packages (dotnet restore) and try again.' }
+    $toolsDir = $found.DirectoryName
+}
+$signTool = Join-Path $toolsDir 'signtool.exe'
+
+# makeappx comes in the same package, next to signtool.
+$makeAppx = Join-Path $toolsDir 'makeappx.exe'
+if (-not (Test-Path -LiteralPath $makeAppx)) { throw "makeappx.exe was not found next to $signTool." }
+
 if (-not $NoSign) {
     Write-Step 'Reading signing settings'
-    Invoke-Tool dotnet (@('restore', $project, '-r', 'win-x64', '-p:Platform=x64', '--verbosity', 'quiet') + $signingProperties)
-
-    $query = & dotnet msbuild $project -p:Configuration=Release -p:Platform=x64 -p:RuntimeIdentifier=win-x64 @signingProperties `
-        -getProperty:ArtifactSigningEndpoint -getProperty:ArtifactSigningAccount -getProperty:ArtifactSigningCertificateProfile `
-        -getProperty:PkgMicrosoft_ArtifactSigning_Client -getProperty:WindowsSDKBuildToolsBinVersionedArchFolder
-    if ($LASTEXITCODE -ne 0) { throw "Couldn't read the project's properties:`n$query" }
-    $props = ($query -join "`n" | ConvertFrom-Json).Properties
-
     if (-not $props.ArtifactSigningEndpoint -or -not $props.ArtifactSigningAccount -or -not $props.ArtifactSigningCertificateProfile) {
         throw 'Signing needs ArtifactSigningEndpoint, ArtifactSigningAccount and ArtifactSigningCertificateProfile. Copy signing.local.json.example to signing.local.json and fill it in, or pass -Endpoint, -Account and -CertificateProfile. (Use -NoSign to build without signing.)'
     }
 
-    # signtool and the dlib must be the same architecture; both are x64 (x64 runs emulated on ARM64).
     $dlib = Join-Path $props.PkgMicrosoft_ArtifactSigning_Client 'bin\x64\Azure.CodeSigning.Dlib.dll'
     if (-not (Test-Path -LiteralPath $dlib)) { throw "The Artifact Signing client was not found at '$dlib'." }
-
-    $signTool = Join-Path ($props.WindowsSDKBuildToolsBinVersionedArchFolder -replace '\\(x86|arm64)\\?$', '\x64') 'signtool.exe'
-    if (-not (Test-Path -LiteralPath $signTool)) {
-        $found = Get-ChildItem -Path (Join-Path $env:USERPROFILE '.nuget\packages\microsoft.windows.sdk.buildtools') -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
-            Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
-        if (-not $found) { throw 'signtool.exe was not found. Restore packages (dotnet restore) and try again.' }
-        $signTool = $found.FullName
-    }
-
-    # makeappx comes in the same package, next to signtool.
-    $makeAppx = Join-Path (Split-Path -Parent $signTool) 'makeappx.exe'
-    if (-not (Test-Path -LiteralPath $makeAppx)) { throw "makeappx.exe was not found next to $signTool." }
 
     Write-Host "Account $($props.ArtifactSigningAccount), profile $($props.ArtifactSigningCertificateProfile), $($props.ArtifactSigningEndpoint)"
 
@@ -222,13 +229,14 @@ function Invoke-SignFolder([string] $folder) {
     Test-Signature (Join-Path $folder 'PhilterPaste.exe')
 }
 
-# Writes PhilterPaste-<arch>.appinstaller, which points at this release's MSIX on the download site.
+# Writes PhilterPaste.appinstaller, which points at this release's bundle on the download site. Windows
+# picks the package in the bundle that matches the PC, at install and at every update.
 # Updates: at launch (at most every $HoursBetweenUpdateChecks hours, without blocking the launch or
 # prompting) and from a background task every 8 hours, so copies that stay in the tray update too.
 # The app registers with Windows to start again, in the tray, when an update closes it.
-function Write-AppInstaller([string] $Architecture, [string] $MsixName, [string] $Publisher) {
+function Write-AppInstaller([string] $BundleName, [string] $Publisher) {
     $base = $DownloadUrl.TrimEnd('/')
-    $name = "PhilterPaste-$Architecture.appinstaller"
+    $name = 'PhilterPaste.appinstaller'
     $esc = { param($s) [Security.SecurityElement]::Escape($s) }
     $xml = @"
 <?xml version="1.0" encoding="utf-8"?>
@@ -236,12 +244,11 @@ function Write-AppInstaller([string] $Architecture, [string] $MsixName, [string]
     xmlns="http://schemas.microsoft.com/appx/appinstaller/2021"
     Version="$version"
     Uri="$(& $esc "$base/$name")">
-  <MainPackage
+  <MainBundle
       Name="$(& $esc $manifest.Package.Identity.Name)"
       Publisher="$(& $esc $Publisher)"
       Version="$version"
-      ProcessorArchitecture="$Architecture"
-      Uri="$(& $esc "$base/$MsixName")" />
+      Uri="$(& $esc "$base/$BundleName")" />
   <UpdateSettings>
     <OnLaunch HoursBetweenUpdateChecks="$HoursBetweenUpdateChecks" ShowPrompt="false" UpdateBlocksActivation="false" />
     <AutomaticBackgroundTask />
@@ -281,6 +288,13 @@ if (Test-Path -LiteralPath $releaseDir) { Remove-Item -LiteralPath $releaseDir -
 New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
+# Each platform's download MSIX goes here, unsigned, to be bundled after the loop. The bundle is what's
+# signed: Windows checks the bundle's signature, which covers the packages inside it.
+$bundleDir = Join-Path $OutputDir 'work\bundle'
+if (Test-Path -LiteralPath $bundleDir) { Remove-Item -LiteralPath $bundleDir -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $bundleDir | Out-Null
+$downloadPublisher = $publisher
+
 foreach ($p in $Platform) {
     $rid = "win-$($p.ToLowerInvariant())"
     $workDir = Join-Path $OutputDir "work\$rid"
@@ -303,8 +317,8 @@ foreach ($p in $Platform) {
     $zip = Join-Path $releaseDir "PhilterPaste-$version-$rid.zip"
     [IO.Compression.ZipFile]::CreateFromDirectory($publishDir, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
 
-    # The MSIX, built unsigned. Signing then unpacks it, signs the files inside, packs it again and signs
-    # the package, so the exe is signed whether or not it runs from the package.
+    # The MSIX, built unsigned. Signing then unpacks it, signs the files inside and packs it again, so
+    # the exe is signed whether or not it runs from the package.
     Write-Step "Packaging the MSIX ($p)"
     $packageDir = Join-Path $workDir 'msix'
     Invoke-Tool dotnet (@('build', $project, '-c', 'Release', "-p:Platform=$p", '-r', $rid, "-p:Version=$version",
@@ -316,10 +330,9 @@ foreach ($p in $Platform) {
 
     $downloadName = $msix.Name                                   # PhilterPaste_<version>_<arch>.msix
     $storeName = $msix.BaseName + '_store' + $msix.Extension     # PhilterPaste_<version>_<arch>_store.msix
-    $downloadPublisher = $publisher
 
     if ($NoSign) {
-        Copy-Item -LiteralPath $msix.FullName -Destination (Join-Path $releaseDir $downloadName)
+        Copy-Item -LiteralPath $msix.FullName -Destination (Join-Path $bundleDir $downloadName)
     }
     else {
         Write-Step "Signing the files in the MSIX ($p)"
@@ -337,8 +350,8 @@ foreach ($p in $Platform) {
         Write-Step "Packing the Store MSIX ($p)"
         Invoke-Tool $makeAppx @('pack', '/d', $layoutDir, '/p', (Join-Path $releaseDir $storeName), '/h', 'SHA256', '/o')
 
-        # The download MSIX is signed with Philterd's certificate, so its Publisher must be the
-        # certificate's subject. Read it from the exe just signed with that certificate.
+        # The bundle is signed with Philterd's certificate, so the Publisher of every package in it must be
+        # the certificate's subject. Read it from the exe just signed with that certificate.
         $downloadPublisher = (Get-AuthenticodeSignature -LiteralPath (Join-Path $layoutDir 'PhilterPaste.exe')).SignerCertificate.Subject
         $layoutManifestPath = Join-Path $layoutDir 'AppxManifest.xml'
         $layoutManifest = New-Object Xml.XmlDocument
@@ -346,17 +359,27 @@ foreach ($p in $Platform) {
         $layoutManifest.Load($layoutManifestPath)
         $layoutManifest.Package.Identity.Publisher = $downloadPublisher
         $layoutManifest.Save($layoutManifestPath)
-        Write-Host "Download MSIX publisher: $downloadPublisher"
+        Write-Host "Download publisher: $downloadPublisher"
 
-        Write-Step "Signing the download MSIX ($p)"
-        $downloadPath = Join-Path $releaseDir $downloadName
-        Invoke-Tool $makeAppx @('pack', '/d', $layoutDir, '/p', $downloadPath, '/h', 'SHA256', '/o')
-        Invoke-Sign @($downloadPath)
-        Test-Signature $downloadPath
+        Write-Step "Packing the download MSIX ($p)"
+        Invoke-Tool $makeAppx @('pack', '/d', $layoutDir, '/p', (Join-Path $bundleDir $downloadName), '/h', 'SHA256', '/o')
     }
-
-    Write-AppInstaller -Architecture $p.ToLowerInvariant() -MsixName $downloadName -Publisher $downloadPublisher
 }
+
+# One bundle holding every platform's MSIX. Windows installs the one that matches the PC (an ARM64 PC
+# takes the ARM64 package, not the emulated x64 one).
+Write-Step 'Bundling the MSIX packages'
+$bundleName = "PhilterPaste_$version.msixbundle"
+$bundlePath = Join-Path $releaseDir $bundleName
+Invoke-Tool $makeAppx @('bundle', '/d', $bundleDir, '/p', $bundlePath, '/bv', $version, '/o')
+
+if (-not $NoSign) {
+    Write-Step 'Signing the bundle'
+    Invoke-Sign @($bundlePath)
+    Test-Signature $bundlePath
+}
+
+Write-AppInstaller -BundleName $bundleName -Publisher $downloadPublisher
 
 Remove-Item -LiteralPath (Join-Path $OutputDir 'work') -Recurse -Force -ErrorAction SilentlyContinue
 if ($metadataPath) { Remove-Item -LiteralPath $metadataPath -Force -ErrorAction SilentlyContinue }
@@ -365,7 +388,7 @@ Write-Step 'Done'
 Get-ChildItem -LiteralPath $releaseDir | ForEach-Object {
     '{0,-45} {1,8:N0} MB' -f $_.Name, ($_.Length / 1MB)
 }
-if ($NoSign) { Write-Host 'Unsigned: the MSIX will not install until it is signed.' -ForegroundColor Yellow }
+if ($NoSign) { Write-Host 'Unsigned: the bundle will not install until it is signed.' -ForegroundColor Yellow }
 if (-not $NoSign) {
-    Write-Host "Store: upload the _store.msix files in Partner Center. Download page: upload the other .msix files, the zips, then the .appinstaller files to $DownloadUrl/."
+    Write-Host "Store: upload the _store.msix files in Partner Center. Download page: upload the .msixbundle, the zips, then the .appinstaller file to $DownloadUrl/."
 }
